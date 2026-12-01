@@ -1,0 +1,40 @@
+name: Dnevno preuzimanje cjenika
+on:
+  workflow_dispatch:
+    inputs:
+      dani:
+        description: 'Datumi (YYYY-MM-DD, odvojeni zarezom); prazno = danas'
+        required: false
+      lanci:
+        description: 'Lanci (prazno = svi)'
+        required: false
+permissions:
+  contents: write
+concurrency: dnevno
+jobs:
+  preuzmi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q requests
+      - name: Preuzmi cjenike
+        env:
+          DANI: ${{ inputs.dani }}
+          LANCI: ${{ inputs.lanci }}
+        run: |
+          cd skripte
+          if [ -z "$DANI" ]; then DANI=$(TZ=Europe/Zagreb date +%F); fi
+          for d in ${DANI//,/ }; do
+            echo "=== $d"
+            python dnevno.py "$d" $LANCI || true
+          done
+      - name: Spremi
+        run: |
+          git config user.name "voda-bot"
+          git config user.email "voda-bot@users.noreply.github.com"
+          git add podaci
+          git commit -m "Cjenici $(TZ=Europe/Zagreb date +%F)" || echo "nema promjena"
+          git pull --rebase -q && git push

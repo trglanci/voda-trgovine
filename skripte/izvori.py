@@ -40,9 +40,8 @@ def ime(url):
 def kaufland(d):
     base = 'https://www.kaufland.hr'
     html = get(base + '/akcije-novosti/popis-mpc.html').text
-    m = re.search(r'data-component="AssetList"[^>]*data-props="([^"]+)"', html) or \
-        re.search(r'data-props="([^"]+)"[^>]*data-component="AssetList"', html)
-    props = json.loads(unescape(m.group(1)))
+    m = re.search(r'data-component="AssetList"[^>]*data-props=(["\'])(.*?)\1', html)
+    props = json.loads(unescape(m.group(2)))
     lst = get(base + props['settings']['dataUrlAssets']).json()
     ds = (d.strftime('_%d_%m_%Y_'), d.strftime('_%d%m%Y_'), d.strftime('_%Y%m%d_'))
     return [(it['label'], base + it['path']) for it in lst

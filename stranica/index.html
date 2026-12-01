@@ -409,6 +409,7 @@ const enc = (v) => encodeURIComponent(String(v));
 const danTxt = (d) => { const x = window.__DANI[d]; return (+x.slice(8)) + '. ' + (+x.slice(5, 7)) + '.'; };
 const DAN_IME = window.__DANI.map((x) => ['nedjelja', 'ponedjeljak', 'utorak', 'srijeda', 'četvrtak', 'petak', 'subota'][new Date(x + 'T12:00:00').getDay()]);
 const trg = (n) => (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? 'trgovine' : (n % 10 === 1 && n % 100 !== 11 ? 'trgovina' : 'trgovina');
+const imeT = (s) => s.lanac_id === 'studenac' ? s.lanac + ' ' + s.trgovina_id.split(':')[1] : s.lanac;
 const stockout = (s) => s === 'nedostupno' || s === 'nestalo';
 
 function el(tag, attrs, ...kids) {
@@ -576,7 +577,7 @@ dash.draw('karta', (box) => {
   const pts = [];
   for (const s of gt.data) {
     if (s.lat == null || !tv.lanci.has(s.lanac_id)) continue;
-    if (q && !norm(s.mjesto + ' ' + s.adresa + ' ' + s.lanac).includes(q)) continue;
+    if (q && !norm(s.mjesto + ' ' + s.adresa + ' ' + imeT(s)).includes(q)) continue;
     const st = stanje(s);
     if (voda && st == null) continue;
     if (tv.prikaz === 'da' && (voda ? st !== 'dostupno' : st !== 'cjenik')) continue;
@@ -588,7 +589,7 @@ dash.draw('karta', (box) => {
   pts.sort((a, b) => rang(a) - rang(b) || a.y - b.y);
   const boja = (p) => voda ? (SB[p.st] || 'color-mix(in srgb, var(--color-fg) 35%, var(--color-bg))') : BOJE[p.lanac_id];
   const prazno = (p) => p.st === 'bez cjenika';
-  const opis = (p) => p.lanac + ' · ' + p.adresa + (p.mjesto ? ', ' + p.mjesto : '') + (voda ? ' · ' + (p.st === 'dostupno' ? 'dostupno' : (stockout(p.st) ? 'stock-out' : p.st)) : (p.st === 'bez cjenika' ? ' · bez cjenika taj dan' : ''));
+  const opis = (p) => imeT(p) + ' · ' + p.adresa + (p.mjesto ? ', ' + p.mjesto : '') + (voda ? ' · ' + (p.st === 'dostupno' ? 'dostupno' : (stockout(p.st) ? 'stock-out' : p.st)) : (p.st === 'bez cjenika' ? ' · bez cjenika taj dan' : ''));
   const tip = el('div', {class: 'tv-tip', hidden: ''});
   const pins = ov.append('g').selectAll('circle').data(pts).join('circle')
     .attr('class', (p) => 'tv-pin' + (prazno(p) ? ' tv-hollow' : '') + (p.trgovina_id === tv.sel ? ' tv-pin-sel' : ''))
@@ -678,7 +679,7 @@ dash.draw('panel', (p) => {
       el('p', {class: 'tv-note'}, 'Ovdje će se pojaviti trgovina, popis svih njezinih voda s cijenom za odabrani dan i oznakom je li voda bila dostupna ili stock-out, te stanje kroz 10 dana. Klik na vodu u popisu prikazuje tu vodu na karti.'));
     return;
   }
-  const glava = [el('span', {class: 'tv-chain'}, el('span', {class: 'tv-mdot', style: 'background:' + BOJE[s.lanac_id]}), s.lanac + ' · ' + s.vrsta_trgovine), el('h2', null, s.adresa + (s.mjesto ? ', ' + s.mjesto : ''))];
+  const glava = [el('span', {class: 'tv-chain'}, el('span', {class: 'tv-mdot', style: 'background:' + BOJE[s.lanac_id]}), imeT(s) + (s.vrsta_trgovine ? ' · ' + s.vrsta_trgovine : '')), el('h2', null, s.adresa + (s.mjesto ? ', ' + s.mjesto : ''))];
   const imaCj = s.cjenici[d] === '1';
   glava.push(el('div', {class: 'tv-meta'}, DAN_IME[d][0].toUpperCase() + DAN_IME[d].slice(1) + ' ' + danTxt(d) + ': ', el('b', null, imaCj ? 'cjenik objavljen' : 'nema cjenika za taj dan'),
     ' · cjenik ', mark('b', 'trgovine', 'dana_s_cjenikom', 'trgovina_id=' + enc(s.trgovina_id), String(s.dana_s_cjenikom)), ' od ' + ND + ' dana',
@@ -870,7 +871,7 @@ dash.draw('usporedba', (sec) => {
     const jA = x.raz > 0, jB = x.raz < 0;
     const p = x.raz === 0 ? '' : ' (' + Math.round(Math.abs(x.raz) / Math.max(x.xa, x.xb) * 100) + ' %)';
     const tr = el('tr', {class: 'tv-row', tabindex: '0', title: 'Prikaži trgovinu na karti'},
-      el('td', {class: 'tv-addr'}, el('i', {class: 'tv-dot', style: 'background:' + BOJE[x.t.lanac_id]}), x.t.lanac + ' · ' + (x.t.adresa || ''), el('small', null, x.t.mjesto || '')),
+      el('td', {class: 'tv-addr'}, el('i', {class: 'tv-dot', style: 'background:' + BOJE[x.t.lanac_id]}), imeT(x.t) + ' · ' + (x.t.adresa || ''), el('small', null, x.t.mjesto || '')),
       el('td', {class: 'tv-num tv-pa' + (jA ? ' tv-cheap' : '')}, eur(x.xa)),
       el('td', {class: 'tv-num tv-pb' + (jB ? ' tv-cheap' : '')}, eur(x.xb)),
       el('td', {class: 'tv-num'}, x.raz === 0 ? 'isto' : el('span', {class: 'tv-diff ' + (jA ? 'tv-pa' : 'tv-pb')}, (jA ? 'A' : 'B') + ' −' + eur(Math.abs(x.raz)) + jed, el('small', {style: 'font-weight:400;color:var(--color-fg-muted)'}, p))));

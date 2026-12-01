@@ -1,0 +1,21 @@
+name: Proba pristupa cjenicima
+on:
+  workflow_dispatch:
+  push:
+    paths: ['probe/**', '.github/workflows/proba.yml']
+jobs:
+  proba:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Provjeri stranice lanaca
+        run: |
+          UA="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
+          echo "| lanac | HTTP | bajtova | vrijeme (s) |" > rezultat.md
+          echo "|---|---|---|---|" >> rezultat.md
+          while read -r ime url; do
+            r=$(curl -sL -A "$UA" -o /tmp/p.html -w '%{http_code} %{size_download} %{time_total}' --max-time 60 "$url" || echo "ERR 0 0")
+            echo "| $ime | $(echo $r | tr ' ' '|' | sed 's/|/ | /g') |" >> rezultat.md
+          done < probe/urls.txt
+          cat rezultat.md
+          cat rezultat.md >> "$GITHUB_STEP_SUMMARY"

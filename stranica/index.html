@@ -104,6 +104,8 @@ body{padding:24px clamp(12px,3vw,40px);max-width:1400px;margin:0 auto}
 .tv .tv-table td{padding:6px 6px;border-bottom:1px solid var(--color-border-line);vertical-align:middle;font-size:var(--cds-font-size-caption);line-height:1.3}
 .tv .tv-table tbody tr:last-child td{border-bottom:0}
 .tv .tv-num{text-align:right;white-space:nowrap}
+.tv .tv-vr{display:block;font-size:10.5px;color:var(--color-fg-muted)}
+.tv tr.tv-grp td .tv-grp-v{font-size:12.5px;text-transform:none;letter-spacing:0;color:var(--color-fg);margin-right:2px}
 .tv tr.tv-grp td{background:var(--color-panel);font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--color-fg-muted);font-weight:var(--cds-font-weight-medium);padding:5px 6px}
 .tv tr.tv-row{cursor:pointer}
 .tv tr.tv-row:hover td{background:var(--tv-sel)}
@@ -639,12 +641,13 @@ dash.draw('panel', (p) => {
   const glava = [el('span', {class: 'tv-chain'}, el('span', {class: 'tv-mdot', style: 'background:' + BOJE[s.lanac_id]}), s.lanac + ' · ' + s.vrsta_trgovine), el('h2', null, s.adresa + (s.mjesto ? ', ' + s.mjesto : ''))];
   const imaCj = s.cjenici[d] === '1';
   glava.push(el('div', {class: 'tv-meta'}, DAN_IME[d][0].toUpperCase() + DAN_IME[d].slice(1) + ' ' + danTxt(d) + ': ', el('b', null, imaCj ? 'cjenik objavljen' : 'nema cjenika za taj dan'),
-    ' · cjenik ', mark('b', 'trgovine', 'dana_s_cjenikom', 'trgovina_id=' + enc(s.trgovina_id), String(s.dana_s_cjenikom)), ' od 10 dana',
+    ' · cjenik ', mark('b', 'trgovine', 'dana_s_cjenikom', 'trgovina_id=' + enc(s.trgovina_id), String(s.dana_s_cjenikom)), ' od ' + ND + ' dana',
     s.tocnost === 'mjesto' ? ' · lokacija približna (središte mjesta)' : ''));
   if (!I || !V) { p.replaceChildren(...glava, el('p', {class: 'tv-note'}, 'Učitavam cijene…')); return; }
   const sve = (I.poTrg.get(s.trgovina_id) || []).map((r) => ({r, v: V.get(r.pid)})).filter((x) => x.v && (!tv.vrsta || x.v.vrsta === tv.vrsta));
   const red = (x) => { const st = x.r['s' + d]; return st === 'dostupno' ? 0 : (stockout(st) ? 1 : 2); };
-  sve.sort((a, b) => (a.v.vrsta === b.v.vrsta ? 0 : (a.v.vrsta === 'Negazirana' ? -1 : 1)) || a.v.marka.localeCompare(b.v.marka, 'hr') || a.v.voda.localeCompare(b.v.voda, 'hr') || a.v.volumen_l - b.v.volumen_l || a.v.pakiranje - b.v.pakiranje);
+  const cijenaDana = (x) => { const c = x.r['c' + d]; return c == null ? Infinity : c; };
+  sve.sort((a, b) => a.v.volumen_l - b.v.volumen_l || a.v.pakiranje - b.v.pakiranje || (a.v.vrsta === b.v.vrsta ? 0 : (a.v.vrsta === 'Negazirana' ? -1 : 1)) || red(a) - red(b) || cijenaDana(a) - cijenaDana(b) || a.v.voda.localeCompare(b.v.voda, 'hr'));
   const kids = [...glava];
   const odabrana = tv.pid != null ? sve.find((x) => x.r.pid === tv.pid) : null;
   if (odabrana) {
@@ -665,12 +668,18 @@ dash.draw('panel', (p) => {
   const tb = el('tbody');
   let vr = null;
   for (const x of vidi) {
-    if (x.v.vrsta !== vr) { vr = x.v.vrsta; tb.append(el('tr', {class: 'tv-grp'}, el('td', {colspan: 5}, vr))); }
+    const gk = x.v.volumen_l + '|' + x.v.pakiranje;
+    if (gk !== vr) {
+      vr = gk;
+      const u = vidi.filter((y) => y.v.volumen_l === x.v.volumen_l && y.v.pakiranje === x.v.pakiranje);
+      const nd = u.filter((y) => y.r['s' + d] === 'dostupno').length;
+      tb.append(el('tr', {class: 'tv-grp'}, el('td', {colspan: 5}, el('b', {class: 'tv-grp-v'}, pak(x.v)), (x.v.pakiranje > 1 ? ' pakiranje' : '') + ' · ' + u.length + (u.length === 1 ? ' voda' : ' vode') + ' · ' + nd + ' dostupno')));
+    }
     const r = x.r, st = r['s' + d], on = r.pid === tv.pid;
     const zi = st === 'bez cjenika' ? zadnji(r, d) : -1;
     const cd = st === 'dostupno' ? d : (zi >= 0 && r['s' + zi] === 'dostupno' ? zi : -1);
     const tr = el('tr', {'data-key': enc(r.id), class: 'tv-row' + (on ? ' tv-on' : ''), tabindex: '0', 'aria-selected': on ? 'true' : 'false', title: 'Prikaži ovu vodu na karti'},
-      el('td', null, x.v.voda),
+      el('td', null, x.v.voda, el('span', {class: 'tv-vr'}, x.v.vrsta === 'Gazirana' ? 'gazirana' : 'negazirana')),
       el('td', {class: 'tv-num'}, pak(x.v)),
       el('td', {class: 'tv-num'}, cd >= 0 ? mark('span', 'ponuda', 'c' + cd, 'id=' + enc(r.id), eur(r['c' + cd])) : '—', cd >= 0 && r.akcija_dani[cd] === '1' ? el('span', {class: 'tv-akc', title: 'akcijska cijena'}, 'A') : null, zi >= 0 && cd >= 0 ? el('span', {class: 'tv-akc', title: 'cijena iz cjenika od ' + danTxt(zi)}, danTxt(zi)) : null),
       el('td', null, badge(st)),

@@ -1,40 +1,62 @@
 name: Dnevno preuzimanje cjenika
 on:
+  schedule:
+    - cron: '17 7 * * *'   # svako jutro (8:17 zimi, 9:17 ljeti po zagrebačkom vremenu)
   workflow_dispatch:
     inputs:
       dani:
-        description: 'Datumi (YYYY-MM-DD, odvojeni zarezom); prazno = danas'
+        description: 'Datumi (YYYY-MM-DD, odvojeni zarezom); prazno = jučer i danas'
         required: false
       lanci:
         description: 'Lanci (prazno = svi)'
         required: false
+      preuzmi:
+        description: 'Preuzmi cjenike (ne = samo izgradi i objavi)'
+        type: boolean
+        default: true
 permissions:
   contents: write
+  pages: write
+  id-token: write
 concurrency: dnevno
 jobs:
   preuzmi:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
       - run: pip install -q requests
       - name: Preuzmi cjenike
+        if: ${{ github.event_name == 'schedule' || inputs.preuzmi }}
         env:
           DANI: ${{ inputs.dani }}
           LANCI: ${{ inputs.lanci }}
         run: |
           cd skripte
-          if [ -z "$DANI" ]; then DANI=$(TZ=Europe/Zagreb date +%F); fi
+          if [ -z "$DANI" ]; then DANI="$(TZ=Europe/Zagreb date -d yesterday +%F),$(TZ=Europe/Zagreb date +%F)"; fi
           for d in ${DANI//,/ }; do
             echo "=== $d"
             python dnevno.py "$d" $LANCI || true
           done
+      - name: Izgradi podatke i povijest
+        run: cd skripte && python izgradi.py
       - name: Spremi
         run: |
           git config user.name "voda-bot"
           git config user.email "voda-bot@users.noreply.github.com"
           git add podaci
-          git commit -m "Cjenici $(TZ=Europe/Zagreb date +%F)" || echo "nema promjena"
+          git commit -q -m "Cjenici $(TZ=Europe/Zagreb date +%F)" || echo "nema promjena"
           git pull --rebase -q && git push
+      - name: Složi stranicu
+        run: python skripte/objavi.py
+      - uses: actions/upload-pages-artifact@v3
+        with: {path: _site}
+  objavi:
+    needs: preuzmi
+    runs-on: ubuntu-latest
+    environment: {name: github-pages, url: '${{ steps.d.outputs.page_url }}'}
+    steps:
+      - id: d
+        uses: actions/deploy-pages@v4

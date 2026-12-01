@@ -85,7 +85,8 @@ def columns(H):
         bc = f(r'barkod|ean')
     return dict(name=f(r'naziv', r'posebn|oblik'), brand=f(r'marka|brand'), qty=f(r'neto'), bc=bc,
                 price=f(r'^(mpc|maloprod)', r'jedinic|jm|mjer|posebn|poseb|akc|najniz|sidren|bazn|30|0205|1009'),
-                spec=f(r'posebn|akc', r'naziv|jedinic|mjer|jm'), avail=f(r'dostup'), code=f(r'sifra'))
+                spec=f(r'posebn|akc', r'naziv|jedinic|mjer|jm'), avail=f(r'dostup'), code=f(r'sifra'),
+                unit=f(r'jedinic|^jm$|^j\.? ?mj|mjer', r'cijen|mpc|maloprod|naziv'))
 
 
 def avail(v):
@@ -113,6 +114,11 @@ def keep(name, brand, qty, bc, pr, spv, a, out, cat, code=''):
     out.append([bc, p, ak, a])
 
 
+def _q(q, u):
+    q = q or ''
+    return q.strip() + ' ' + u.strip() if q and u and not re.search(r'[A-Za-z]', q) else q
+
+
 def parse_csv(t, cat):
     L = re.split(r'\r?\n', t)
     h0 = L[0]
@@ -128,7 +134,10 @@ def parse_csv(t, cat):
             continue
         x = split_line(l, d)
         g = lambda k: (x[c[k]] if 0 <= c[k] < len(x) else '') or ''
-        keep(g('name'), g('brand') if c['brand'] >= 0 else '', g('qty') if c['qty'] >= 0 else '',
+        q = g('qty') if c['qty'] >= 0 else ''
+        if c['unit'] >= 0 and q and not re.search(r'[A-Za-z]', q):
+            q = q.strip() + ' ' + g('unit').strip()
+        keep(g('name'), g('brand') if c['brand'] >= 0 else '', q,
              g('bc').strip().strip("'").strip(), g('price'), g('spec') if c['spec'] >= 0 else None,
              avail(g('avail')) if c['avail'] >= 0 else '', out, cat, g('code') if c['code'] >= 0 else '')
     return n, out
@@ -149,7 +158,7 @@ def parse_xml(t, cat):
             continue
         name = tg(b, 'NazivProizvoda').replace('&amp;', '&')
         bc = tg(b, 'Barkod').strip() or ('S' + tg(b, 'SifraProizvoda').strip())
-        keep(name, tg(b, 'MarkaProizvoda'), tg(b, 'NetoKolicina'), bc, tg(b, 'MaloprodajnaCijena'),
+        keep(name, tg(b, 'MarkaProizvoda'), _q(tg(b, 'NetoKolicina'), tg(b, 'JedinicaMjere')), bc, tg(b, 'MaloprodajnaCijena'),
              tg(b, 'MaloprodajnaCijenaAkcija'), '', out, cat)
     return n, out
 
@@ -163,7 +172,9 @@ def is_water(name, brand, qty):
     U = (name or '').upper()
     if S_EXCL.search(U) or not S_INCL.search(U):
         return False
-    return bool(re.search(r'\d\s*(L|LIT|LITR\w*|ML|CL)\b|\dL\b|\d,\d+\s*L', U, A) or re.search(r'\bL\b|ML|LIT', qty or '', A | I))
+    return bool(re.search(r'\d\s*(L|LIT|LITR\w*|ML|CL)\b|\dL\b|\d,\d+\s*L', U, A) or re.search(r'\bL\b|ML|LIT', qty or '', A | I)
+                or (re.search(r'(?<![\d.,])(0|[1-9]\d?)[.,]\d{1,3}(?![\d.,])', U, A)
+                    and any(r.search(U.replace('Ö', 'O')) for _, r, _ in BR)))
 
 
 BR = [('San Benedetto', r'BENEDETTO', 0), ('Hipp', r'\bHIPP\b', 0), ('Römerquelle', r'R(O|OE|Ö)MERQ', 0),
@@ -174,7 +185,9 @@ BR = [('San Benedetto', r'BENEDETTO', 0), ('Hipp', r'\bHIPP\b', 0), ('Römerquel
       ('Vittel', r'VITTEL', 0), ('Smartwater', r'SMARTWATER', 0), ('Fiji', r'FIJI', 0), ('Voss', r'\bVOSS\b', 0),
       ('Zala', r'\bZALA\b', 0), ('Kala', r'\bKALA\b', 0), ('Kalnička', r'KALNI[CČ]K', 1), ('Sveti Rok', r'SVETI ROK', 0),
       ('Mivela', r'MIVELA', 1), ('Knjaz Miloš', r'KNJAZ', 1), ('Sarajevski kiseljak', r'SARAJ', 1),
-      ('Rioba', r'RIOBA', 0), ('Aro', r'\bARO\b', 0)]
+      ('Rioba', r'RIOBA', 0), ('Aro', r'\bARO\b', 0),
+      ('Leda', r'\bLEDA\b', 0), ('Viva', r'\bVIVA\b', 0), ('Sara', r'\bSARA\b', 0), ('Santa', r'\bSANTA\b', 0),
+      ('Goda', r'\bGODA\b', 0), ('Prolom', r'PROLOM', 0), ('Elan', r'\bELAN\b', 0), ('Vitea', r'VITEA', 0)]
 BR = [(n, re.compile(p, A), g) for n, p, g in BR]
 
 
@@ -187,9 +200,12 @@ def title(b):
     return re.sub(r'(^|[\s\-])(\S)', lambda m: m.group(1) + m.group(2).upper(), b.lower())
 
 
+COMPANY = re.compile(r'D\.?\s?O\.?\s?O\b|\bD\.D\b|\bJ\.D\.O\.O|\bDOO\b|\bGMBH\b|\bS\.P\.A|\bCMW\b|HBC|\bPLUS\b|TRADE|COMMERCE')
+
+
 def water_key(name, brand, qty, chain):
     U0 = (name or '').upper()
-    if re.search(r'HOT DOG|PJENU|NAPOLEON|^DEZ\.|PARF|SILAN|AQUARIUS|VIT\. VODA|FR\. PROT|\bMENI\b|\bMENU\b', U0, A):
+    if re.search(r'JOUET|BRUT\b|PLAVAC|ROKO\b|SAUVIGN|TRAMIN|SPARR|ZDJELA|MICE\.|MICEL|BIONSEN|OSHEE|GAJBA|NOSILJK|^BOCA\b|PALETA|\bSODA\b|HOT DOG|PJENU|NAPOLEON|^DEZ\.|PARF|SILAN|AQUARIUS|VIT\. VODA|FR\. PROT|\bMENI\b|\bMENU\b', U0, A):
         return None
     if not is_water(name, brand, qty):
         return None
@@ -199,19 +215,24 @@ def water_key(name, brand, qty, chain):
     use_brand = chain != 'studenac'  # Studenčeva robna marka "STUDENAC" nije voda Studenac
     BU = (brand or '').upper()
     b = d = None
-    for n_, re_, g in BR:
-        if re_.search(U) or (use_brand and re_.search(BU)):
+    for n_, re_, g in BR:  # prvo po nazivu, pa tek onda po marki (marka je često distributer)
+        if re_.search(U):
             b, d = n_, g
             break
+    if not b and use_brand and not COMPANY.search(BU):
+        for n_, re_, g in BR:
+            if re_.search(BU):
+                b, d = n_, g
+                break
     if not b:
         br = (brand or '').strip()
-        if use_brand and br and not re.match(r'^(VODA|PRIRODNA|MINERALNA)', br, I):
+        if use_brand and br and not re.match(r'^(VODA|PRIRODNA|MINERALNA)', br, I) and not COMPANY.search(br.upper()):
             b = br
         else:
             w = re.sub(r'^(VODA|MIN\.?|MINERALNA|PRIRODNA|IZVORSKA|STOLNA|GAZ\.?|NEGAZ\.?|GAZIRANA|NEGAZIRANA|G\.|N\.)\s+', '', U)
             w = re.sub(r'^(VODA|MIN\.?|MINERALNA|PRIRODNA|IZVORSKA|STOLNA|GAZ\.?|NEGAZ\.?|GAZIRANA|NEGAZIRANA|G\.|N\.)\s+', '', w)
             m = re.match(r'^[A-ZČĆŽŠĐ\-]+', w)
-            b = m.group(0) if m else '?'
+            b = m.group(0) if m else 'Voda'
         b = title(b)
     if re.search(r'NEGAZ|\bNEG\b|NEG\.|BEZ CO2|\bSTILL|NATUR|NEGAS|\bN\.', U, A):
         t = 0
@@ -230,6 +251,10 @@ def water_key(name, brand, qty, chain):
             vol /= 1000
         if vm.group(2) == 'CL':
             vol /= 100
+    if vol is None:
+        dm = re.search(r'(?<![\d.])(0\.\d+|[1-9]\d?\.\d+)(?![\d.])', U2)
+        if dm:
+            vol = float(dm.group(1))
     q = str(qty or '')
     qn = pfloat(re.sub(r'^\.', '0.', q.replace(',', '.', 1)))
     ql = qn / 1000 if re.search('ML', q, I) else qn
@@ -243,7 +268,7 @@ def water_key(name, brand, qty, chain):
                    (r'(\d+)\s*[X×*]\s*\d', lambda m: int(m.group(1))),
                    (r'\d\s*L?\s*[X×*]\s*(\d+)', lambda m: int(m.group(1))),
                    (r'(\d+)\s*/\s*1\b', lambda m: int(m.group(1))),
-                   (r'(\d+)\s*(KOM|PAK|PACK)\b', lambda m: int(m.group(1)))):
+                   (r'(\d+)\s*-?\s*(KOM|PAK|PACK)\b', lambda m: int(m.group(1)))):
         m = re.search(pat, U2, A)
         if m:
             pack = f(m)

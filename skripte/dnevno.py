@@ -19,7 +19,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import izvori
 from izvori import get
-from obrada import dec, parse_csv, parse_xml, tg
+from obrada import water_key, dec, parse_csv, parse_xml, tg
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 
@@ -129,6 +129,16 @@ def obradi(ch, files):
     return dict(trgovine=stores, artikli=cat, datoteka=len(res), greske=err)
 
 
+def samo_vode(ch, r):
+    """Zadrži samo artikle koje water_key prepoznaje kao vodu (ostali kandidati ne trebaju)."""
+    ok = {bc for bc, v in r['artikli'].items() if water_key(*(v.split('|', 2) + ['', ''])[:3], ch)}
+    r['artikli'] = {bc: v for bc, v in r['artikli'].items() if bc in ok}
+    for t in r['trgovine'].values():
+        t[3] = [x for x in t[3] if x[0] in ok]
+    return r
+
+
+
 def main():
     d = dt.date.fromisoformat(sys.argv[1]) if len(sys.argv) > 1 else dt.date.today()
     only = sys.argv[2].split(',') if len(sys.argv) > 2 else list(izvori.LANCI)
@@ -144,7 +154,7 @@ def main():
             if not files:
                 print(f'{ch}: nema datoteka za {d}', flush=True)
                 continue
-            r = obradi(ch, files)
+            r = samo_vode(ch, obradi(ch, files))
             snap[ch] = r
             nrow = sum(len(s[3]) for s in r['trgovine'].values())
             print(f'{ch}: {len(r["trgovine"])} trgovina, {nrow} redaka voda, {len(r["greske"])} grešaka, {time.time() - t0:.0f}s', flush=True)

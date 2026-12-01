@@ -1,0 +1,54 @@
+1030~Trg hrvatskih branitelja 5, Karlovac~45.4883~15.5460~1~H
+1130~Obrtnicka ulica 1, Cakovec~46.3889~16.4135~1~S
+1230~Ul. Ivana Cesmickog 26, Koprivnica~46.1714~16.8190~1~H
+1330~Franje Rackog 95, Dakovo~45.3103~18.3979~1~S
+1430~Lapovacka 15, Vinkovci~45.2921~18.7955~1~H
+1530~Zagrebacka 49a, Sisak~45.4955~16.3649~1~H
+1630~114. Brigade 6, Split~43.5212~16.4655~1~H
+1730~Zametska. 44 Rijeka, ~45.3407~14.3986~1~H
+1830~Ul. Karela Zahradnika 16a, Zagreb~45.8131~15.9773~2~H
+1930~Kneza Branimira 119, Zagreb~45.8175~16.0362~1~H
+2030~Andrije Hebranga 2, Zadar~44.1182~15.2411~1~H
+2130~Maksimilijana Benkovica 34, Nova Gradiska~45.2530~17.3855~1~S
+2230~Ljudevita Posavskog 51, Velika Gorica~45.7183~16.0541~1~S
+2330~Koprivnicka 17, Varazdin~46.3152~16.3373~1~H
+2530~Vukovarska ulica 10, Sibenik~43.7228~15.9057~1~S
+2630~Jurja Zakna 3, Pula~44.8782~13.8631~1~H
+2730~Njemacka ulica 40 40, Pozega~45.3355~17.6834~1~H
+2830~Naselje Slavonija 2 kc br 5, Slavonski Brod~45.1584~18.0126~2~H
+2930~Sajmiste 2, Virovitica~45.8284~17.3981~1~H
+3030~Vlahe Paljetka 4, Bjelovar~45.9031~16.8518~1~H
+3130~Josipa Reihl-Kira 40, Osijek~45.5446~18.7099~1~H
+3230~Kneza Lj Posavskog 32, Kutina~45.4831~16.7756~2~H
+3330~Rusevje 1, Zapresic~45.8465~15.8153~1~H
+3430~Bistricka 6, Zagreb~45.8332~16.1081~1~H
+3530~Ulica grada Wirgesa 2 G, Samobor~45.7998~15.7355~1~H
+3630~Vile Velebita 6, Zagreb~45.8345~16.0581~1~H
+3830~Ulica Spine-Via Spine 2, Rovinj~45.0826~13.6343~2~S
+4130~Stjepana Ivicevica 66, Makarska~43.2856~17.0304~1~S
+4230~Kneza Trpimira 301, Trogir~43.5334~16.2803~1~H
+4330~Miljenka Buljana 5, Sinj~43.7015~16.6446~1~S
+4430~Julija Knifera 1, Zagreb~45.7788~15.9850~1~H
+4630~Poljicka cesta 34, Split~43.5085~16.4743~1~H
+4730~Priljevo 209, Vukovar~45.3670~18.9658~1~S
+5030~Zagrebacka ulica 67, Dugo Selo~45.8054~16.2252~1~S
+5130~Mate Vlasica 55, Porec~45.2314~13.6213~1~S
+5230~Jaruscica 6, Zagreb Blato~45.7691~15.9334~1~H
+5330~Ventilatorska cesta 1, Lucko~45.7597~15.8933~1~S
+5630~Antuna Soljana 43, Zagreb~45.8035~15.8771~1~H
+5830~Zagrebacka cesta 136, Zagreb~45.8050~15.9205~1~H
+5930~Jablanska ulica br 80, Zagreb~45.7978~15.9141~1~H
+6030~Novigradska ulica 22, Umag~45.4230~13.5271~1~H
+6130~Ulica 4 gardijske brigade 69, Zadar~44.1053~15.2637~1~S
+6230~Barutanski jarak 54, Zagreb~45.8281~16.0074~1~S
+6330~Osjecka 39, Rijeka~45.3411~14.4250~1~H
+6430~Svilajska ulica 37, Osijek~45.5639~18.6371~1~H
+6530~Magistralna ulica 1, Biograd~43.9451~15.4521~1~S
+6630~Ulica Stjepana Radića 31B, Krk~45.0384~14.5684~1~S
+6730~Put Gaceleza 1D, Vodice~43.7668~15.7742~1~S
+6830~Varteksova ulica 2, Varazdin~46.2921~16.3428~1~S
+7130~Planinska 2F, Zagreb~45.8086~16.0133~1~H
+7330~Ulica Josipa Broza Tita 25, Zabok~46.0224~15.9056~1~S
+7430~Ulica Sima Savinovica 2, Cibaca~42.6260~18.1771~2~S
+7530~Rimski put 45, Zagreb Sesvete~45.8082~16.1086~1~H
+7830~Ulica Ivana Gundulica 16, Ivanec~46.2277~16.1294~1~S

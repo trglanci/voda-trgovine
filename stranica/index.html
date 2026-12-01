@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voda u trgovinama: cijena i dostupnost po danu</title>
+<style>
+:root{--font-anthropic-sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--font-anthropic-serif:Georgia,"Times New Roman",serif;
+--color-bg:#ffffff;--color-fg:#1f1e1d;--color-fg-muted:#6b6a68;--color-panel:#faf9f7;--color-border-line:#e5e3df;
+--cds-border:#d9d6d0;--cds-surface-popover:#ffffff;--cds-shadow-popover:0 4px 16px rgba(0,0,0,.12);--cds-radius:10px;
+--cds-font-size-title:28px;--cds-font-size-heading:18px;--cds-font-size-body:15px;--cds-font-size-caption:13px;--cds-font-weight-medium:600;
+--cds-gap-xs:4px;--cds-gap-sm:8px;--cds-gap-md:12px;--cds-gap-lg:20px;--cds-gap-xl:28px;--cds-pad-lg:16px}
+@media (prefers-color-scheme:dark){:root{--color-bg:#1f1e1d;--color-fg:#f0eee9;--color-fg-muted:#a9a6a0;--color-panel:#262624;--color-border-line:#3a3936;--cds-border:#44423e;--cds-surface-popover:#2b2a28}}
+html,body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:var(--font-anthropic-sans);font-size:var(--cds-font-size-body)}
+body{padding:24px clamp(12px,3vw,40px);max-width:1400px;margin:0 auto}
+.dash-select{font:inherit;font-size:var(--cds-font-size-caption);padding:5px 8px;border:1px solid var(--color-border-line);border-radius:8px;background:var(--color-bg);color:var(--color-fg)}
+.dash-skeleton{opacity:.55}
+.tv-hist{margin-top:var(--cds-gap-lg)}
+.tv-h2{font-size:var(--cds-font-size-heading);margin:0 0 6px}
+#tv-hist-graf svg{display:block;width:100%;height:auto;overflow:visible}
+#tv-hist-graf text{fill:var(--color-fg-muted);font-size:11px}
+.tv-hist-leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;margin-top:6px}
+.tv-hist-leg span{display:inline-flex;align-items:center;gap:5px}
+.tv-hist-leg i{width:14px;height:3px;border-radius:2px;display:inline-block}
+.tv-hist-tip{position:absolute;pointer-events:none;background:var(--cds-surface-popover);border:1px solid var(--cds-border);border-radius:8px;padding:6px 8px;font-size:12px;box-shadow:var(--cds-shadow-popover);white-space:nowrap}
+.tv-foot{margin-top:28px;color:var(--color-fg-muted);font-size:12px}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="okvir.js"></script>
+</head>
+<body>
+<meta name="dash-one-writer">
+<meta name="dash-form" content="freeform">
+<style>
+.tv{font-family:var(--font-anthropic-sans);color:var(--color-fg);--tv-ok:#2f8f4e;--tv-bad:#c4462f;--tv-ok-bg:color-mix(in srgb,#2f8f4e 13%,transparent);--tv-bad-bg:color-mix(in srgb,#c4462f 10%,transparent);--tv-sel:color-mix(in srgb,var(--color-fg) 6%,transparent)}
+.tv h1.tv-title{font-family:var(--font-anthropic-serif);font-weight:400;font-size:var(--cds-font-size-title);margin:0 0 var(--cds-gap-xs)}
+.tv .tv-sub{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption);margin:0 0 var(--cds-gap-lg);line-height:1.5}
+.tv h2{font-size:var(--cds-font-size-heading);font-weight:var(--cds-font-weight-medium);margin:0 0 var(--cds-gap-xs);line-height:1.3}
+.tv .tv-note{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption);margin:0;line-height:1.5;max-width:82ch}
+.tv .tv-lab{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--color-fg-muted);font-weight:var(--cds-font-weight-medium)}
+.tv .tv-card{background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:var(--cds-pad-lg)}
+.tv .tv-bar{display:flex;flex-wrap:wrap;gap:var(--cds-gap-md) var(--cds-gap-xl);align-items:flex-end;margin:0 0 var(--cds-gap-md)}
+.tv .tv-fg{display:flex;flex-direction:column;gap:6px;min-width:0}
+.tv .tv-days{display:flex;flex-wrap:wrap;gap:4px}
+.tv .tv-day{appearance:none;border:1px solid var(--color-border-line);background:var(--color-bg);color:var(--color-fg);border-radius:9px;padding:4px 9px;font:inherit;font-size:var(--cds-font-size-caption);cursor:pointer;display:flex;flex-direction:column;align-items:center;line-height:1.2;min-width:44px;font-variant-numeric:tabular-nums}
+.tv .tv-day small{font-size:10.5px;color:var(--color-fg-muted)}
+.tv .tv-day[aria-pressed="true"]{background:var(--color-fg);color:var(--color-bg);border-color:var(--color-fg)}
+.tv .tv-day[aria-pressed="true"] small{color:inherit;opacity:.75}
+.tv .tv-seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--color-border-line);border-radius:999px;padding:2px;gap:2px;background:var(--color-bg);width:max-content;max-width:100%}
+.tv .tv-seg button{appearance:none;border:0;background:none;color:var(--color-fg);border-radius:999px;padding:5px 13px;font:inherit;font-size:var(--cds-font-size-caption);cursor:pointer}
+.tv .tv-seg button[aria-pressed="true"]{background:var(--color-fg);color:var(--color-bg)}
+.tv .tv-chips{display:flex;flex-wrap:wrap;gap:6px}
+.tv .tv-chip{appearance:none;border:1px solid var(--color-border-line);background:var(--color-bg);color:var(--color-fg);border-radius:999px;padding:4px 11px;font:inherit;font-size:var(--cds-font-size-caption);cursor:pointer;display:inline-flex;align-items:center}
+.tv .tv-chip[aria-pressed="true"]{border-color:var(--color-fg)}
+.tv .tv-chip[aria-pressed="false"]{opacity:.5;text-decoration:line-through}
+.tv .tv-mdot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;flex:none;box-shadow:0 0 0 1.5px var(--color-bg),0 0 0 2.5px color-mix(in srgb,var(--color-fg) 22%,transparent)}
+.tv .tv-input{font:inherit;font-size:var(--cds-font-size-body);padding:6px 12px;border:1px solid var(--color-border-line);border-radius:999px;background-color:var(--color-bg);color:var(--color-fg);min-width:0;width:100%;box-sizing:border-box}
+.tv .dash-select{max-width:100%}
+.tv .tv-wsel{min-width:260px;max-width:360px}
+.tv .tv-link{appearance:none;border:0;background:none;color:var(--color-fg);text-decoration:underline;font:inherit;font-size:var(--cds-font-size-caption);cursor:pointer;padding:0}
+.tv .tv-sum{margin:0 0 var(--cds-gap-md)}
+.tv .tv-sum p{margin:0;font-size:var(--cds-font-size-body);line-height:1.55;max-width:90ch}
+.tv .tv-kpis{display:flex;flex-wrap:wrap;gap:8px;margin:var(--cds-gap-sm) 0 0}
+.tv .tv-kpi{border:1px solid var(--color-border-line);border-radius:10px;padding:6px 12px;background:var(--color-bg);display:flex;flex-direction:column;min-width:96px}
+.tv .tv-kpi b{font-size:calc(var(--cds-font-size-body) * 1.25);font-weight:var(--cds-font-weight-medium);font-variant-numeric:tabular-nums}
+.tv .tv-kpi span{font-size:11px;color:var(--color-fg-muted)}
+.tv .tv-kpi.tv-k-ok b{color:var(--tv-ok)}
+.tv .tv-kpi.tv-k-bad b{color:var(--tv-bad)}
+.tv .tv-grid{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:var(--cds-gap-md);align-items:start}
+@media (max-width:900px){.tv .tv-grid{grid-template-columns:1fr}}
+.tv .tv-map{position:relative;border:1px solid var(--color-border-line);border-radius:var(--cds-radius);overflow:hidden;min-height:320px;background:color-mix(in srgb,#3b82c4 13%,var(--color-bg))}
+.tv .tv-svg{display:block;width:100%;height:auto;touch-action:none;cursor:grab}
+.tv .tv-svg:active{cursor:grabbing}
+.tv .tv-sea{fill:color-mix(in srgb,#3b82c4 13%,var(--color-bg))}
+.tv .tv-land-n{fill:color-mix(in srgb,var(--color-fg) 7%,var(--color-bg));stroke:color-mix(in srgb,var(--color-fg) 22%,transparent);stroke-width:.7;vector-effect:non-scaling-stroke}
+.tv .tv-land-hr{fill:var(--color-bg);stroke:color-mix(in srgb,var(--color-fg) 50%,transparent);stroke-width:1.1;vector-effect:non-scaling-stroke}
+.tv .tv-road{fill:none;stroke:color-mix(in srgb,var(--color-fg) 16%,transparent);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.tv .tv-pin{stroke:var(--color-bg);stroke-width:1.1;vector-effect:non-scaling-stroke;cursor:pointer}
+.tv .tv-pin:hover,.tv .tv-pin:focus{stroke:var(--color-fg);stroke-width:2;outline:none}
+.tv .tv-pin.tv-hollow{fill:var(--color-bg) !important;stroke-width:2}
+.tv .tv-pin.tv-pin-sel{stroke:var(--color-fg);stroke-width:3}
+.tv .tv-city{pointer-events:none}
+.tv .tv-city circle{fill:color-mix(in srgb,var(--color-fg) 72%,transparent);stroke:var(--color-bg);stroke-width:1}
+.tv .tv-city text{font-size:11.5px;fill:color-mix(in srgb,var(--color-fg) 80%,transparent);paint-order:stroke;stroke:var(--color-bg);stroke-width:3.2px;stroke-linejoin:round}
+.tv .tv-city-1 text{font-size:13px;font-weight:600;fill:var(--color-fg)}
+.tv .tv-mbtns{position:absolute;top:10px;right:10px;display:flex;flex-direction:column;gap:4px}
+.tv .tv-mbtn{appearance:none;width:34px;height:34px;border:1px solid var(--color-border-line);background:var(--color-bg);color:var(--color-fg);border-radius:9px;font:inherit;font-size:17px;line-height:1;cursor:pointer;box-shadow:var(--cds-shadow-popover)}
+.tv .tv-tip{position:absolute;pointer-events:none;background:var(--cds-surface-popover);border:1px solid var(--cds-border);box-shadow:var(--cds-shadow-popover);border-radius:8px;padding:4px 9px;font-size:var(--cds-font-size-caption);white-space:nowrap;transform:translate(-50%,-130%)}
+.tv .tv-legend{position:absolute;left:10px;bottom:10px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;max-width:calc(100% - 64px);font-size:var(--cds-font-size-caption);background:color-mix(in srgb,var(--color-bg) 92%,transparent);border:1px solid var(--color-border-line);padding:6px 10px;border-radius:10px}
+.tv .tv-legend span{display:inline-flex;align-items:center;white-space:nowrap}
+.tv .tv-legend .tv-mdot{margin-right:5px}
+.tv .tv-lg-n{color:var(--color-fg-muted)}
+.tv .tv-hdot{background:var(--color-bg) !important;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--color-fg) 45%,transparent)}
+.tv .tv-panel{position:sticky;top:12px;display:flex;flex-direction:column;gap:10px}
+.tv .tv-panel h2{margin:0}
+.tv .tv-chain{display:inline-flex;align-items:center;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--color-fg-muted);font-weight:var(--cds-font-weight-medium)}
+.tv .tv-meta{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);line-height:1.5}
+.tv .tv-meta b{color:var(--color-fg);font-weight:var(--cds-font-weight-medium)}
+.tv .tv-big{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 12px;border:1px solid var(--color-border-line);background:var(--color-bg);border-radius:10px;padding:10px 12px}
+.tv .tv-price{font-family:var(--font-anthropic-serif);font-size:calc(var(--cds-font-size-title) * 1.2);line-height:1.1;font-variant-numeric:tabular-nums}
+.tv .tv-wrap{max-height:430px;overflow:auto;border:1px solid var(--color-border-line);border-radius:8px;background:var(--color-bg)}
+.tv table.tv-table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.tv .tv-table th{position:sticky;top:0;z-index:1;text-align:left;font-weight:var(--cds-font-weight-medium);color:var(--color-fg-muted);font-size:10.5px;text-transform:uppercase;letter-spacing:.04em;padding:7px 6px;border-bottom:1px solid var(--color-border-line);white-space:nowrap;background:var(--color-panel)}
+.tv .tv-table td{padding:6px 6px;border-bottom:1px solid var(--color-border-line);vertical-align:middle;font-size:var(--cds-font-size-caption);line-height:1.3}
+.tv .tv-table tbody tr:last-child td{border-bottom:0}
+.tv .tv-num{text-align:right;white-space:nowrap}
+.tv tr.tv-grp td{background:var(--color-panel);font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--color-fg-muted);font-weight:var(--cds-font-weight-medium);padding:5px 6px}
+.tv tr.tv-row{cursor:pointer}
+.tv tr.tv-row:hover td{background:var(--tv-sel)}
+.tv tr.tv-row.tv-on td{background:var(--tv-sel);font-weight:var(--cds-font-weight-medium)}
+.tv tr.tv-row.tv-on td:first-child{box-shadow:inset 3px 0 0 var(--color-fg)}
+.tv .tv-st{display:inline-block;font-size:10.5px;line-height:16px;padding:0 6px;border-radius:999px;white-space:nowrap;border:1px solid}
+.tv .tv-st-ok{border-color:color-mix(in srgb,#2f8f4e 55%,transparent);color:var(--tv-ok);background:var(--tv-ok-bg)}
+.tv .tv-st-bad{border-color:color-mix(in srgb,#c4462f 55%,transparent);color:var(--tv-bad);background:var(--tv-bad-bg)}
+.tv .tv-st-nn{border-color:var(--color-border-line);color:var(--color-fg-muted)}
+.tv .tv-strip{display:inline-flex;gap:2px;vertical-align:middle}
+.tv .tv-strip i{display:block;width:7px;height:12px;border-radius:2px;background:color-mix(in srgb,var(--color-fg) 10%,transparent)}
+.tv .tv-strip i.s-ok{background:var(--tv-ok)}
+.tv .tv-strip i.s-bad{background:var(--tv-bad)}
+.tv .tv-strip i.s-np{background:color-mix(in srgb,var(--color-fg) 22%,transparent)}
+.tv .tv-strip i.s-nc{background:none;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--color-fg) 30%,transparent)}
+.tv .tv-strip i.s-cur{outline:1.5px solid var(--color-fg);outline-offset:1px}
+.tv .tv-akc{display:inline-block;font-size:10px;line-height:14px;padding:0 5px;border-radius:999px;border:1px solid var(--color-border-line);margin-left:4px;color:var(--color-fg-muted)}
+.tv .tv-ctab{margin-top:var(--cds-gap-md);overflow-x:auto;border:1px solid var(--color-border-line);border-radius:var(--cds-radius);background:var(--color-bg)}
+.tv .tv-ctab .tv-table th{position:static}
+.tv .tv-ctab .tv-table td{font-size:var(--cds-font-size-body);padding:8px 10px}
+.tv .tv-ctab .tv-table th{padding:9px 10px}
+.tv details.tv-about{margin-top:var(--cds-gap-xl);font-size:var(--cds-font-size-body)}
+.tv details.tv-about summary{cursor:pointer;color:var(--color-fg-muted)}
+.tv details.tv-about p,.tv details.tv-about li{max-width:78ch;line-height:1.5}
+.tv a{color:inherit}
+.tv .tv-sk{min-height:1em}
+</style>
+
+<div class="tv">
+  <h1 class="tv-title">Voda u trgovinama: cijena i dostupnost po danu</h1>
+  <p class="tv-sub">Negazirana i gazirana voda iz dnevnih cjenika lanaca Kaufland, Plodine, KTC, Metro, Ribola, Roto, Spar, Studenac i Tommy · <span class="tv-raspon">—</span> · <span data-draw="o-trgovina" data-source="obuhvat" data-field="trgovina" data-row="0" class="dash-skeleton">—</span> trgovina, <span data-draw="o-voda" data-source="obuhvat" data-field="voda" data-row="0" class="dash-skeleton">—</span> različitih voda</p>
+
+  <div class="tv-bar">
+    <div class="tv-fg">
+      <span class="tv-lab">Dan</span>
+      <div class="tv-days" role="group" aria-label="Dan"></div>
+    </div>
+    <div class="tv-fg">
+      <span class="tv-lab">Vrsta</span>
+      <div class="tv-seg" role="group" aria-label="Vrsta vode">
+        <button type="button" data-vrsta="" aria-pressed="true">Sve</button>
+        <button type="button" data-vrsta="Negazirana" aria-pressed="false">Negazirana</button>
+        <button type="button" data-vrsta="Gazirana" aria-pressed="false">Gazirana</button>
+      </div>
+    </div>
+    <label class="tv-fg">
+      <span class="tv-lab">Voda na karti</span>
+      <select class="dash-select tv-wsel" data-draw="voda-izbor" data-source="vode" aria-label="Voda na karti"></select>
+    </label>
+    <div class="tv-fg">
+      <span class="tv-lab">Prikaži trgovine</span>
+      <div class="tv-seg" role="group" aria-label="Prikaži trgovine">
+        <button type="button" data-prikaz="" aria-pressed="true">Sve</button>
+        <button type="button" data-prikaz="da" aria-pressed="false">Dostupno</button>
+        <button type="button" data-prikaz="ne" aria-pressed="false">Stock-out</button>
+      </div>
+    </div>
+  </div>
+  <div class="tv-bar" style="align-items:center">
+    <div class="tv-chips" role="group" aria-label="Lanci na karti">
+      <button type="button" class="tv-chip" data-lanac="kaufland" aria-pressed="true"><span class="tv-mdot" style="background:#e10915"></span>Kaufland</button>
+      <button type="button" class="tv-chip" data-lanac="plodine" aria-pressed="true"><span class="tv-mdot" style="background:#f39200"></span>Plodine</button>
+      <button type="button" class="tv-chip" data-lanac="ktc" aria-pressed="true"><span class="tv-mdot" style="background:#6d3fa0"></span>KTC</button>
+      <button type="button" class="tv-chip" data-lanac="metro" aria-pressed="true"><span class="tv-mdot" style="background:#003d7c"></span>Metro</button>
+      <button type="button" class="tv-chip" data-lanac="ribola" aria-pressed="true"><span class="tv-mdot" style="background:#00a0c6"></span>Ribola</button>
+      <button type="button" class="tv-chip" data-lanac="roto" aria-pressed="true"><span class="tv-mdot" style="background:#7a5c2e"></span>Roto</button>
+      <button type="button" class="tv-chip" data-lanac="spar" aria-pressed="true"><span class="tv-mdot" style="background:#00843d"></span>Spar</button>
+      <button type="button" class="tv-chip" data-lanac="studenac" aria-pressed="true"><span class="tv-mdot" style="background:#c9a400"></span>Studenac</button>
+      <button type="button" class="tv-chip" data-lanac="tommy" aria-pressed="true"><span class="tv-mdot" style="background:#d6006f"></span>Tommy</button>
+    </div>
+    <input class="tv-input" id="trazi" type="search" placeholder="Traži mjesto ili ulicu (npr. Sisak)" aria-label="Traži mjesto ili ulicu" style="max-width:300px">
+  </div>
+
+  <div class="tv-card tv-sum" data-draw="sazetak" data-source="po_danu po_lancu_danu vode"></div>
+
+  <div class="tv-grid">
+    <div>
+      <div class="tv-map dash-skeleton" data-draw="karta" data-source="trgovine obris ponuda"></div>
+      <p class="tv-note" style="margin-top:var(--cds-gap-sm)">Kotačićem miša ili prstima približi kartu i povuci je da se pomakneš. Klik na točku otvara trgovinu: desno su sve njezine vode s cijenom i stanjem za odabrani dan, a uz svaku i 10 kvadratića za 10 dana (zeleno dostupno, crveno stock-out, sivo nije u ponudi, prazno bez cjenika).</p>
+    </div>
+    <aside class="tv-card tv-panel" data-draw="panel" data-source="trgovine ponuda vode"></aside>
+  </div>
+
+  <div class="tv-card tv-hist" data-draw="povijest">
+    <h2 class="tv-h2">Cijena kroz vrijeme</h2>
+    <p class="tv-note" id="tv-hist-opis">—</p>
+    <div id="tv-hist-graf"></div>
+    <div class="tv-hist-leg" id="tv-hist-leg"></div>
+  </div>
+
+  <details class="tv-about" id="o-podacima">
+    <summary>O podacima: odakle su cijene, kako je određeno stanje i koliko su točne lokacije</summary>
+    <p>Od 2025. trgovci moraju svaki dan objaviti cjenik svake prodavaonice u CSV ili XML obliku. Ova stranica uzima cjenike svih prodavaonica <span class="tv-raspon">—</span> i iz njih izdvaja samo negaziranu i gaziranu (mineralnu) vodu.</p>
+    <ul>
+      <li><b>Izvori:</b> <a href="https://www.kaufland.hr/akcije-novosti/popis-mpc.html" target="_blank" rel="noopener">Kaufland</a>, <a href="https://www.plodine.hr/info-o-cijenama" target="_blank" rel="noopener">Plodine</a>, <a href="https://www.ktc.hr/cjenici" target="_blank" rel="noopener">KTC</a>, <a href="https://metrocjenik.com.hr/" target="_blank" rel="noopener">Metro</a>, <a href="https://ribola.hr/ribola-cjenici/" target="_blank" rel="noopener">Ribola</a>, <a href="https://www.rotodinamic.hr/cjenici/" target="_blank" rel="noopener">Roto</a>, <a href="https://www.spar.hr/usluge/cjenici" target="_blank" rel="noopener">Spar</a>, <a href="https://www.studenac.hr/popis-maloprodajnih-cijena" target="_blank" rel="noopener">Studenac</a>, <a href="https://www.tommy.hr/objava-cjenika" target="_blank" rel="noopener">Tommy</a>.</li>
+      <li><b>Dostupno ili stock-out:</b> Plodine u cjeniku imaju stupac dostupnosti („Dostupno” / „Nedostupno”), pa je „nedostupno” ono što je trgovina tog dana sama označila kao nedostupno. Ostali lanci (Kaufland, KTC, Metro, Ribola, Roto, Spar, Studenac, Tommy) taj stupac nemaju, nego nedostupne artikle izostave iz cjenika prodavaonice. Kod njih je stock-out voda koja je ranije bila u cjeniku te trgovine, a tog dana je u njemu nema („nestalo s popisa”). Kad voda nestane i ne vrati se, iz cjenika se ne vidi je li ponestalo zaliha ili je izbačena iz ponude. Količinu na stanju nijedan lanac ne objavljuje, a cjenik se objavljuje jednom dnevno.</li>
+      <li><b>Nije u ponudi:</b> voda koja se u cjeniku trgovine pojavila tek kasnije; do tog dana je trgovina nije imala, pa se to ne računa kao stock-out.</li>
+      <li><b>Bez cjenika:</b> trgovina taj dan nije objavila cjenik (najčešće nedjelja ili blagdan), ili je u objavljenom cjeniku nedostajalo više od 40 % njezinih voda pa je taj dan izostavljen kao nepotpun. Na karti je takva trgovina prazan kružić, a u tablici trgovine piše cijena iz zadnjeg cjenika prije tog dana.</li>
+      <li><b>Cijena</b> je maloprodajna cijena iz cjenika; kad je navedena niža cijena za vrijeme akcije, prikazana je ta, s oznakom „akcija”. Cijene koje su više od 3 puta iznad ili ispod uobičajene cijene iste vode (npr. cijena cijelog kartona kod nekih prodavaonica Rota) izostavljene su kao pogreška u cjeniku.</li>
+      <li><b>Ista voda</b> u različitim lancima povezana je po marki, vrsti, volumenu boce i broju boca u pakiranju. Staklena boca i boca sa sportskim čepom vode se odvojeno. Vode s okusom, vitaminske vode, destilirana voda, led i sokovi nisu uključeni.</li>
+      <li><b>Lokacije:</b> trgovine su smještene na kartu prema adresi iz cjenika (OpenStreetMap Nominatim i Photon; nove trgovine se smještaju automatski). Kad ulica nije pronađena, trgovina je stavljena u središte mjesta i u kartici piše „lokacija približna (središte mjesta)”; tada je nekoliko takvih trgovina razmaknuto u mali krug oko središta. Kauflandove lokacije su iz istog postupka.</li>
+      <li><b>Metro i Roto</b> su cash &amp; carry; Roto pojedine vode prodaje samo u pakiranju.</li>
+    </ul>
+  </details>
+</div>
+
+<script type="text/tv">
+// ---- Učitavanje ----
+const TV_LIT = (v) => String(v).replace('.', ',') + ' L';
+const TV_NAZ = (v) => v[0] + ' ' + TV_LIT(v[2]) + (v[3] > 1 ? ' × ' + v[3] : '');
+const TV_STATUS = (seq, d) => {
+  const ch = seq[d];
+  if (ch === 'P') return 'dostupno';
+  if (ch === 'U') return 'nedostupno';
+  if (ch === 'A') return seq.indexOf('P') >= 0 && seq.indexOf('P') < d ? 'nestalo' : 'nije u ponudi';
+  return 'bez cjenika';
+};
+const TV_CIJENE = (s) => {
+  const out = [], ak = [];
+  const seg = new Map();
+  s.split('|').forEach((x, i) => { if (i === 0) seg.set(0, x); else { const j = x.indexOf(':'); seg.set(+x.slice(0, j), x.slice(j + 1)); } });
+  let v = '';
+  for (let d = 0; d < ND; d++) { if (seg.has(d)) v = seg.get(d); out.push(v === '' ? null : parseFloat(v)); ak.push(v.endsWith('*')); }
+  return [out, ak];
+};
+const TV_PARSE = (answer) => typeof answer === 'string' ? JSON.parse(answer) : answer;
+
+dash.loader('trgovine', {
+  description: 'Jedan redak po prodavaonici: lanac, vrsta prodavaonice, adresa i mjesto iz cjenika, koordinate (iz adrese; „mjesto” znači da je trgovina u središtu mjesta jer ulica nije pronađena), za svaki od 10 dana <span class="tv-raspon">—</span> je li objavljen potpun cjenik (1) ili nije (0), i broj voda u cjeniku.',
+  fn: ({answer}) => {
+    const d = TV_PARSE(answer), rows = [];
+    for (const c of d.lanci) for (const t of c.trgovine) {
+      const [k, tip, ulica, mjesto, lat, lon, toc, cj, items] = t;
+      rows.push({trgovina_id: c.id + ':' + k, lanac_id: c.id, lanac: c.ime, vrsta_trgovine: tip, adresa: ulica, mjesto, lat, lon,
+        tocnost: toc === 1 ? 'adresa' : (toc === 2 ? 'mjesto' : ''), cjenici: cj, dana_s_cjenikom: cj.split('1').length - 1, voda: items.length,
+        oznaka_dostupnosti: c.dostupnost === 'oznaka' ? 'da' : 'ne'});
+    }
+    return {columns: ['trgovina_id', 'lanac_id', 'lanac', 'vrsta_trgovine', 'adresa', 'mjesto', 'lat', 'lon', 'tocnost', 'cjenici', 'dana_s_cjenikom', 'voda', 'oznaka_dostupnosti'], rows};
+  }
+});
+
+dash.loader('vode', {
+  description: 'Popis voda: marka (s oznakom staklene boce, sportskog čepa i sl.), negazirana ili gazirana, volumen boce u litrama i broj boca u pakiranju, te u koliko trgovina je voda barem jednom bila u cjeniku. Ista voda u različitim lancima ima isti pid.',
+  fn: ({answer}) => {
+    const d = TV_PARSE(answer), n = new Array(d.vode.length).fill(0);
+    for (const c of d.lanci) for (const t of c.trgovine) for (const it of t[8]) n[it[0]]++;
+    const rows = d.vode.map((v, i) => ({pid: i, naziv: TV_NAZ(v), voda: v[0], marka: v[0].replace(/ \(.*\)$/, '').replace(/ (Premium|Kids|Junior|blago gazirana)$/, ''),
+      vrsta: v[1] ? 'Gazirana' : 'Negazirana', volumen_l: v[2], pakiranje: v[3], trgovina: n[i]})).filter((r) => r.trgovina > 0);
+    return {columns: ['pid', 'naziv', 'voda', 'marka', 'vrsta', 'volumen_l', 'pakiranje', 'trgovina'], rows};
+  }
+});
+
+dash.loader('ponuda', {
+  description: 'Jedan redak po trgovini i vodi koju je trgovina barem jednom imala u cjeniku. Za svaki dan (0 = 18. 11., 9 = 27. 11. 2026.) stanje s0–s9 i cijena c0–c9 u eurima. Stanje: „dostupno”; „nedostupno” (Plodine su vodu označile kao nedostupnu); „nestalo” (voda je ranije tog razdoblja bila u cjeniku trgovine, a tog dana je nema; tako stock-out izgleda kod lanaca bez stupca dostupnosti); „nije u ponudi” (voda se u cjeniku trgovine pojavila tek kasnije); „bez cjenika” (trgovina taj dan nije objavila potpun cjenik). Cijena je navedena samo za dostupne dane; akcija_dani ima 1 za dane s akcijskom cijenom.',
+  fn: ({answer}) => {
+    const d = TV_PARSE(answer), rows = [];
+    for (const c of d.lanci) for (const t of c.trgovine) {
+      const tid = c.id + ':' + t[0], cj = t[7];
+      const dflt = cj.replace(/1/g, 'P').replace(/0/g, '-');
+      for (const [pid, s, ser] of t[8]) {
+        const seq = s || dflt;
+        const [pr, ak] = TV_CIJENE(ser);
+        const r = {id: tid + '|' + pid, trgovina_id: tid, lanac_id: c.id, pid};
+        let akd = '';
+        for (let i = 0; i < ND; i++) {
+          const st = TV_STATUS(seq, i);
+          r['s' + i] = st;
+          r['c' + i] = st === 'dostupno' ? pr[i] : null;
+          akd += st === 'dostupno' && ak[i] ? '1' : '0';
+        }
+        r.akcija_dani = akd;
+        rows.push(r);
+      }
+    }
+    const cols = ['id', 'trgovina_id', 'lanac_id', 'pid'];
+    for (let i = 0; i < ND; i++) cols.push('s' + i);
+    for (let i = 0; i < ND; i++) cols.push('c' + i);
+    cols.push('akcija_dani');
+    return {columns: cols, rows};
+  }
+});
+
+dash.loader('obris', {
+  description: 'Podloga karte: pojednostavljeni obrisi Hrvatske i susjednih država (Natural Earth, 1:10 milijuna), autoceste A1–A11 (OpenStreetMap, pojednostavljeno) i veći gradovi.',
+  fn: ({answer}) => {
+    const d = TV_PARSE(answer);
+    const rows = d.obris.features.map((f) => ({vrsta: 'drzava', oznaka: f.properties.id, geometrija: JSON.stringify(f.geometry), razina: 0}));
+    for (const r in (d.autoceste || {})) rows.push({vrsta: 'autocesta', oznaka: r, geometrija: JSON.stringify({type: 'MultiLineString', coordinates: d.autoceste[r]}), razina: 0});
+    for (const g of (d.gradovi || [])) rows.push({vrsta: 'grad', oznaka: g[0], geometrija: JSON.stringify({type: 'Point', coordinates: [g[2], g[1]]}), razina: g[3]});
+    return {columns: ['vrsta', 'oznaka', 'geometrija', 'razina'], rows};
+  }
+});
+
+const TV_SAZMI = (rs, d) => {
+  const o = {trgovina: rs.length, dostupno: 0, stockout: 0, nedostupno: 0, nestalo: 0, nije_u_ponudi: 0, bez_cjenika: 0};
+  const p = [];
+  for (const r of rs) {
+    const s = r['s' + d];
+    if (s === 'dostupno') { o.dostupno++; if (r['c' + d] != null) p.push(r['c' + d]); }
+    else if (s === 'nedostupno') { o.stockout++; o.nedostupno++; }
+    else if (s === 'nestalo') { o.stockout++; o.nestalo++; }
+    else if (s === 'nije u ponudi') o.nije_u_ponudi++;
+    else o.bez_cjenika++;
+  }
+  const ima = o.dostupno + o.stockout;
+  o.stockout_pct = ima ? Math.round(o.stockout / ima * 1000) / 10 : null;
+  o.najniza = p.length ? d3.min(p) : null;
+  o.tipicna = p.length ? Math.round(d3.median(p) * 100) / 100 : null;
+  o.najvisa = p.length ? d3.max(p) : null;
+  return o;
+};
+const TV_DANI = window.__DANI;
+
+dash.calc('po_danu', {
+  inputs: ['ponuda'],
+  title: 'Stanje vode po danu, svi lanci',
+  description: 'Za svaku vodu i dan: u koliko trgovina je voda u podacima, u koliko je dostupna, u koliko je stock-out (nedostupno + nestalo), koliko trgovina tog dana nema cjenika ili vodu još nije imala u ponudi, udio stock-outa među trgovinama koje su vodu imale ili trebale imati (dostupno + stock-out), te najniža, tipična (medijan) i najviša cijena među trgovinama u kojima je dostupna.',
+  fn: (ponuda) => {
+    const out = [];
+    for (const [pid, rs] of d3.group(ponuda, (r) => r.pid)) {
+      for (let d = 0; d < ND; d++) out.push(Object.assign({kljuc: pid + '-' + d, pid, dan_br: d, dan: TV_DANI[d]}, TV_SAZMI(rs, d)));
+    }
+    return out;
+  }
+});
+
+dash.calc('po_lancu_danu', {
+  inputs: ['ponuda'],
+  title: 'Stanje vode po danu i lancu',
+  description: 'Isto kao stanje po danu, ali posebno za svaki lanac.',
+  fn: (ponuda) => {
+    const out = [];
+    for (const [pid, byC] of d3.group(ponuda, (r) => r.pid, (r) => r.lanac_id)) {
+      for (const [c, rs] of byC) for (let d = 0; d < ND; d++) out.push(Object.assign({kljuc: pid + '-' + c + '-' + d, pid, lanac_id: c, dan_br: d, dan: TV_DANI[d]}, TV_SAZMI(rs, d)));
+    }
+    return out;
+  }
+});
+
+dash.calc('obuhvat', {
+  inputs: ['trgovine', 'vode'],
+  title: 'Obuhvat',
+  description: 'Broj trgovina s barem jednom vodom u cjeniku, koliko ih je na karti, i broj različitih voda.',
+  fn: (trgovine, vode) => [{trgovina: trgovine.length, na_karti: trgovine.filter((t) => t.lat != null).length, voda: vode.length}]
+});
+</script>
+
+<script type="text/tv">
+// ---- Prikaz ----
+const tv = window.tvState = {d: ND - 1, pid: null, vrsta: '', prikaz: '', lanci: new Set(['kaufland', 'plodine', 'ktc', 'metro', 'ribola', 'roto', 'spar', 'studenac', 'tommy']), q: '', sel: null, t: null, fitQ: ''};
+const BOJE = {kaufland: '#e10915', plodine: '#f39200', ktc: '#6d3fa0', metro: '#003d7c', ribola: '#00a0c6', roto: '#7a5c2e', spar: '#00843d', studenac: '#c9a400', tommy: '#d6006f'};
+const IMENA = {kaufland: 'Kaufland', plodine: 'Plodine', ktc: 'KTC', metro: 'Metro', ribola: 'Ribola', roto: 'Roto', spar: 'Spar', studenac: 'Studenac', tommy: 'Tommy'};
+const RED = ['kaufland', 'plodine', 'ktc', 'metro', 'ribola', 'roto', 'spar', 'studenac', 'tommy'];
+const SB = {dostupno: '#2f8f4e', nedostupno: '#c4462f', nestalo: '#c4462f'};
+const eur = (v) => v == null ? '—' : v.toLocaleString('hr-HR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const cijeli = (v) => v == null ? '—' : v.toLocaleString('hr-HR');
+const litre = (v) => v == null ? '' : String(v).replace('.', ',') + ' L';
+const pak = (p) => litre(p.volumen_l) + (p.pakiranje > 1 ? ' × ' + p.pakiranje : '');
+const norm = (s) => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');
+const enc = (v) => encodeURIComponent(String(v));
+const danTxt = (d) => { const x = window.__DANI[d]; return (+x.slice(8)) + '. ' + (+x.slice(5, 7)) + '.'; };
+const DAN_IME = window.__DANI.map((x) => ['nedjelja', 'ponedjeljak', 'utorak', 'srijeda', 'četvrtak', 'petak', 'subota'][new Date(x + 'T12:00:00').getDay()]);
+const trg = (n) => (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? 'trgovine' : (n % 10 === 1 && n % 100 !== 11 ? 'trgovina' : 'trgovina');
+const stockout = (s) => s === 'nedostupno' || s === 'nestalo';
+
+function el(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  if (attrs) for (const k in attrs) { if (attrs[k] != null) e.setAttribute(k, attrs[k]); }
+  for (const k of kids) if (k != null) e.append(k);
+  return e;
+}
+function mark(tag, src, field, where, text, cls) {
+  const a = {'data-source': src, 'data-field': field};
+  if (where === 0) a['data-row'] = '0'; else a['data-where'] = where;
+  if (cls) a.class = cls;
+  return el(tag, a, text);
+}
+function tekst(name, src, field, fmt) {
+  dash.draw(name, (e) => {
+    const g = dash.data(src);
+    if (g.status === 'loading') return;
+    e.classList.remove('dash-skeleton');
+    const r = g.status === 'ok' && g.data && g.data[0];
+    e.textContent = r && r[field] != null ? (fmt ? fmt(r[field]) : r[field]) : '—';
+  });
+}
+tekst('o-trgovina', 'obuhvat', 'trgovina', cijeli);
+tekst('o-voda', 'obuhvat', 'voda', cijeli);
+
+// indeksi nad ponudom
+let IX = {data: null, poTrg: null, poVodi: null};
+function ix() {
+  const g = dash.data('ponuda');
+  if (g.status !== 'ok' || !g.data) return null;
+  if (IX.data !== g.data) IX = {data: g.data, poTrg: d3.group(g.data, (r) => r.trgovina_id), poVodi: d3.group(g.data, (r) => r.pid)};
+  return IX;
+}
+let VX = {data: null, m: null};
+function vode() {
+  const g = dash.data('vode');
+  if (g.status !== 'ok' || !g.data) return null;
+  if (VX.data !== g.data) VX = {data: g.data, m: new Map(g.data.map((v) => [v.pid, v]))};
+  return VX.m;
+}
+
+function osvjezi(...n) { for (const x of (n.length ? n : ['voda-izbor', 'sazetak', 'karta', 'panel', 'povijest'])) dash.draw(x); }
+for (const b of document.querySelectorAll('.tv [data-dan]')) b.addEventListener('click', () => {
+  tv.d = +b.getAttribute('data-dan');
+  for (const x of document.querySelectorAll('.tv [data-dan]')) x.setAttribute('aria-pressed', x === b ? 'true' : 'false');
+  osvjezi('sazetak', 'karta', 'panel');
+});
+for (const b of document.querySelectorAll('.tv [data-vrsta]')) b.addEventListener('click', () => {
+  tv.vrsta = b.getAttribute('data-vrsta');
+  for (const x of document.querySelectorAll('.tv [data-vrsta]')) x.setAttribute('aria-pressed', x === b ? 'true' : 'false');
+  const V = vode();
+  if (tv.pid != null && V && tv.vrsta && V.get(tv.pid) && V.get(tv.pid).vrsta !== tv.vrsta) tv.pid = null;
+  osvjezi();
+});
+function postaviPrikaz(v) {
+  tv.prikaz = v;
+  for (const x of document.querySelectorAll('.tv [data-prikaz]')) x.setAttribute('aria-pressed', x.getAttribute('data-prikaz') === v ? 'true' : 'false');
+  osvjezi('karta', 'panel');
+}
+for (const b of document.querySelectorAll('.tv [data-prikaz]')) b.addEventListener('click', () => postaviPrikaz(b.getAttribute('data-prikaz')));
+for (const b of document.querySelectorAll('.tv [data-lanac]')) b.addEventListener('click', () => {
+  const c = b.getAttribute('data-lanac');
+  if (tv.lanci.has(c)) tv.lanci.delete(c); else tv.lanci.add(c);
+  b.setAttribute('aria-pressed', tv.lanci.has(c) ? 'true' : 'false');
+  osvjezi('sazetak', 'karta');
+});
+for (const inp of document.querySelectorAll('.tv #trazi')) inp.addEventListener('input', () => { tv.q = inp.value; dash.draw('karta'); });
+function odaberiVodu(pid) { tv.pid = pid; osvjezi(); }
+function odaberiTrgovinu(id) { tv.sel = id; osvjezi('karta', 'panel'); }
+
+dash.draw('voda-izbor', (sel) => {
+  const g = dash.data('vode');
+  if (g.status !== 'ok' || !g.data) { sel.replaceChildren(new Option(g.status === 'loading' ? 'Učitavam…' : 'Sve vode', '')); return; }
+  const vs = g.data.filter((v) => !tv.vrsta || v.vrsta === tv.vrsta)
+    .sort((a, b) => a.marka.localeCompare(b.marka, 'hr') || a.voda.localeCompare(b.voda, 'hr') || a.volumen_l - b.volumen_l || a.pakiranje - b.pakiranje);
+  const opts = [new Option('Bez odabira (boja = lanac)', '')];
+  for (const vr of ['Negazirana', 'Gazirana']) {
+    const grp = vs.filter((v) => v.vrsta === vr);
+    if (!grp.length) continue;
+    const og = el('optgroup', {label: vr});
+    for (const v of grp) og.append(new Option(v.naziv + ' · ' + v.trgovina + ' ' + trg(v.trgovina), String(v.pid)));
+    opts.push(og);
+  }
+  sel.replaceChildren(...opts);
+  sel.value = tv.pid == null ? '' : String(tv.pid);
+  sel.onchange = () => odaberiVodu(sel.value === '' ? null : +sel.value);
+});
+
+dash.draw('sazetak', (box) => {
+  const gd = dash.data('po_danu'), gl = dash.data('po_lancu_danu'), V = vode();
+  const d = tv.d;
+  if (tv.pid == null || !V || !V.get(tv.pid)) {
+    box.replaceChildren(el('p', null, el('b', null, DAN_IME[d][0].toUpperCase() + DAN_IME[d].slice(1) + ', ' + danTxt(d) + ' ' + window.__DANI[d].slice(0, 4) + '.'),
+      ' Točke su trgovine u boji lanca; prazan kružić znači da trgovina taj dan nije objavila cjenik. Odaberi vodu iznad da karta pokaže gdje je bila dostupna, a gdje stock-out, ili klikni na trgovinu za popis njezinih voda.'));
+    return;
+  }
+  const v = V.get(tv.pid);
+  if (gd.status !== 'ok' || !gd.data) { box.replaceChildren(el('p', null, gd.status === 'loading' ? 'Računam stanje…' : 'Stanje se nije moglo izračunati.')); return; }
+  const k = tv.pid + '-' + d, r = gd.data.find((x) => x.kljuc === k);
+  if (!r) { box.replaceChildren(el('p', null, 'Za ovu vodu nema podataka.')); return; }
+  const w = 'kljuc=' + enc(k);
+  const kpi = (cls, field, lab, fmt) => el('div', {class: 'tv-kpi' + (cls ? ' ' + cls : '')}, mark('b', 'po_danu', field, w, fmt ? fmt(r[field]) : cijeli(r[field])), el('span', null, lab));
+  const prvi = el('p', null, el('b', null, v.naziv), ' (' + v.vrsta.toLowerCase() + '), ' + DAN_IME[d] + ' ' + danTxt(d) + ': u podacima je ', mark('b', 'po_danu', 'trgovina', w, cijeli(r.trgovina)), ' ' + trg(r.trgovina) + ' koje su je u tih 10 dana imale u cjeniku. ',
+    r.tipicna != null ? el('span', null, 'Gdje je dostupna, stoji od ', mark('b', 'po_danu', 'najniza', w, eur(r.najniza)), ' do ', mark('b', 'po_danu', 'najvisa', w, eur(r.najvisa)), ' €, tipično ', mark('b', 'po_danu', 'tipicna', w, eur(r.tipicna)), ' €.') : null);
+  const kp = el('div', {class: 'tv-kpis'},
+    kpi('tv-k-ok', 'dostupno', 'dostupno'),
+    kpi('tv-k-bad', 'stockout', 'stock-out'),
+    el('div', {class: 'tv-kpi'}, el('b', null, r.stockout_pct == null ? '—' : mark('span', 'po_danu', 'stockout_pct', w, String(r.stockout_pct).replace('.', ',')), r.stockout_pct == null ? null : ' %'), el('span', null, 'udio stock-outa')),
+    kpi('', 'nije_u_ponudi', 'nije još u ponudi'),
+    kpi('', 'bez_cjenika', 'bez cjenika taj dan'));
+  const kids = [prvi, kp];
+  if (gl.status === 'ok' && gl.data) {
+    const rs = RED.map((c) => gl.data.find((x) => x.kljuc === tv.pid + '-' + c + '-' + d)).filter(Boolean);
+    if (rs.length) {
+      const tb = el('tbody');
+      for (const x of rs) {
+        const wl = 'kljuc=' + enc(x.kljuc);
+        tb.append(el('tr', {style: tv.lanci.has(x.lanac_id) ? null : 'opacity:.45'},
+          el('td', null, el('span', {class: 'tv-mdot', style: 'background:' + BOJE[x.lanac_id]}), IMENA[x.lanac_id]),
+          el('td', {class: 'tv-num'}, mark('span', 'po_lancu_danu', 'trgovina', wl, cijeli(x.trgovina))),
+          el('td', {class: 'tv-num', style: 'color:var(--tv-ok)'}, mark('span', 'po_lancu_danu', 'dostupno', wl, cijeli(x.dostupno))),
+          el('td', {class: 'tv-num', style: x.stockout ? 'color:var(--tv-bad)' : null}, mark('span', 'po_lancu_danu', 'stockout', wl, cijeli(x.stockout))),
+          el('td', {class: 'tv-num'}, mark('span', 'po_lancu_danu', 'bez_cjenika', wl, cijeli(x.bez_cjenika))),
+          el('td', {class: 'tv-num'}, mark('span', 'po_lancu_danu', 'najniza', wl, eur(x.najniza))),
+          el('td', {class: 'tv-num'}, mark('span', 'po_lancu_danu', 'tipicna', wl, eur(x.tipicna))),
+          el('td', {class: 'tv-num'}, mark('span', 'po_lancu_danu', 'najvisa', wl, eur(x.najvisa)))));
+      }
+      kids.push(el('div', {class: 'tv-ctab'}, el('table', {class: 'tv-table'},
+        el('thead', null, el('tr', null, el('th', null, 'Lanac'), el('th', {class: 'tv-num'}, 'Trgovina'), el('th', {class: 'tv-num'}, 'Dostupno'), el('th', {class: 'tv-num'}, 'Stock-out'),
+          el('th', {class: 'tv-num'}, 'Bez cjenika'), el('th', {class: 'tv-num'}, 'Najniža €'), el('th', {class: 'tv-num'}, 'Tipična €'), el('th', {class: 'tv-num'}, 'Najviša €'))), tb)));
+    }
+  }
+  box.replaceChildren(...kids);
+});
+
+dash.draw('karta', (box) => {
+  const gt = dash.data('trgovine'), go = dash.data('obris');
+  if (gt.status === 'loading' || go.status === 'loading') { box.classList.add('dash-skeleton'); return; }
+  box.classList.remove('dash-skeleton');
+  if (gt.status !== 'ok' || go.status !== 'ok' || !gt.data || !go.data) { box.replaceChildren(el('p', {class: 'tv-note', style: 'padding:16px'}, 'Karta se nije mogla učitati.')); return; }
+  const I = ix(), V = vode(), d = tv.d;
+  const W = 900, H = 800;
+  const geo = (r) => JSON.parse(r.geometrija);
+  const drzave = go.data.filter((r) => r.vrsta === 'drzava').map((r) => ({type: 'Feature', properties: {id: r.oznaka}, geometry: geo(r)}));
+  const ceste = go.data.filter((r) => r.vrsta === 'autocesta').map((r) => ({type: 'Feature', properties: {ref: r.oznaka}, geometry: geo(r)}));
+  const hr = drzave.find((f) => f.properties.id === 'HR');
+  const proj = d3.geoMercator().fitExtent([[24, 24], [W - 24, H - 24]], hr);
+  const path = d3.geoPath(proj);
+  const gradovi = go.data.filter((r) => r.vrsta === 'grad').map((r) => { const xy = proj(geo(r).coordinates); return {ime: r.oznaka, razina: r.razina, x: xy[0], y: xy[1]}; });
+  const svg = d3.create('svg').attr('viewBox', '0 0 ' + W + ' ' + H).attr('class', 'tv-svg').attr('role', 'group').attr('aria-label', 'Karta Hrvatske s trgovinama');
+  svg.append('rect').attr('class', 'tv-sea').attr('width', W).attr('height', H);
+  const g = svg.append('g');
+  g.append('g').selectAll('path').data(drzave.filter((f) => f.properties.id !== 'HR')).join('path').attr('class', 'tv-land-n').attr('d', path);
+  g.append('path').datum(hr).attr('class', 'tv-land-hr').attr('d', path);
+  g.append('g').selectAll('path').data(ceste).join('path').attr('class', 'tv-road').attr('d', path);
+  const ov = svg.append('g');
+  const q = norm(tv.q).trim();
+  const voda = tv.pid != null && V ? V.get(tv.pid) : null;
+  const poVodi = voda && I ? new Map((I.poVodi.get(tv.pid) || []).map((r) => [r.trgovina_id, r])) : null;
+  const stanje = (s) => {
+    if (voda) { const r = poVodi && poVodi.get(s.trgovina_id); return r ? r['s' + d] : null; }
+    return s.cjenici[d] === '1' ? 'cjenik' : 'bez cjenika';
+  };
+  const pts = [];
+  for (const s of gt.data) {
+    if (s.lat == null || !tv.lanci.has(s.lanac_id)) continue;
+    if (q && !norm(s.mjesto + ' ' + s.adresa + ' ' + s.lanac).includes(q)) continue;
+    const st = stanje(s);
+    if (voda && st == null) continue;
+    if (tv.prikaz === 'da' && (voda ? st !== 'dostupno' : st !== 'cjenik')) continue;
+    if (tv.prikaz === 'ne' && (voda ? !stockout(st) : true)) continue;
+    const xy = proj([s.lon, s.lat]);
+    pts.push(Object.assign({x: xy[0], y: xy[1], st}, s));
+  }
+  const rang = (p) => p.trgovina_id === tv.sel ? 9 : (p.st === 'nedostupno' || p.st === 'nestalo' ? 3 : (p.st === 'dostupno' ? 2 : 1));
+  pts.sort((a, b) => rang(a) - rang(b) || a.y - b.y);
+  const boja = (p) => voda ? (SB[p.st] || 'color-mix(in srgb, var(--color-fg) 35%, var(--color-bg))') : BOJE[p.lanac_id];
+  const prazno = (p) => p.st === 'bez cjenika';
+  const opis = (p) => p.lanac + ' · ' + p.adresa + (p.mjesto ? ', ' + p.mjesto : '') + (voda ? ' · ' + (p.st === 'dostupno' ? 'dostupno' : (stockout(p.st) ? 'stock-out' : p.st)) : (p.st === 'bez cjenika' ? ' · bez cjenika taj dan' : ''));
+  const tip = el('div', {class: 'tv-tip', hidden: ''});
+  const pins = ov.append('g').selectAll('circle').data(pts).join('circle')
+    .attr('class', (p) => 'tv-pin' + (prazno(p) ? ' tv-hollow' : '') + (p.trgovina_id === tv.sel ? ' tv-pin-sel' : ''))
+    .attr('fill', boja).style('stroke', (p) => prazno(p) ? boja(p) : null)
+    .attr('tabindex', 0).attr('role', 'button').attr('aria-label', opis);
+  const grad = ov.append('g').selectAll('g').data(gradovi).join('g').attr('class', (c) => 'tv-city tv-city-' + c.razina);
+  grad.append('circle').attr('r', (c) => c.razina === 1 ? 3 : 2.2);
+  grad.append('text').attr('x', 6).attr('y', -5).text((c) => c.ime);
+  const smjesti = () => {
+    const t = tv.t || d3.zoomIdentity, k = t.k;
+    g.attr('transform', t);
+    pins.attr('cx', (p) => t.applyX(p.x)).attr('cy', (p) => t.applyY(p.y)).attr('r', (p) => p.trgovina_id === tv.sel ? 8 : (k >= 8 ? 6.5 : (k >= 3 ? 5 : (k >= 1.6 ? 4 : 3.4))));
+    grad.attr('transform', (c) => 'translate(' + t.applyX(c.x) + ',' + t.applyY(c.y) + ')').attr('display', (c) => c.razina === 1 || k >= 2.2 ? null : 'none');
+  };
+  pins.on('click', (ev, p) => { ev.stopPropagation(); odaberiTrgovinu(p.trgovina_id); })
+    .on('keydown', (ev, p) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); odaberiTrgovinu(p.trgovina_id); } })
+    .on('mouseenter focus', (ev, p) => {
+      const r = box.getBoundingClientRect(), c = ev.currentTarget.getBoundingClientRect();
+      tip.textContent = opis(p);
+      tip.style.left = (c.left + c.width / 2 - r.left) + 'px';
+      tip.style.top = (c.top - r.top) + 'px';
+      tip.hidden = false;
+    })
+    .on('mouseleave blur', () => { tip.hidden = true; });
+  const zoom = d3.zoom().scaleExtent([1, 120]).translateExtent([[0, 0], [W, H]])
+    .on('zoom', (ev) => { tv.t = ev.transform; smjesti(); tip.hidden = true; });
+  svg.call(zoom).on('dblclick.zoom', null);
+  if (q && q !== tv.fitQ && pts.length) {
+    tv.fitQ = q;
+    const [x0, x1] = d3.extent(pts, (p) => p.x), [y0, y1] = d3.extent(pts, (p) => p.y);
+    const k = Math.max(1, Math.min(60, 0.8 / Math.max((x1 - x0 + 1) / W, (y1 - y0 + 1) / H)));
+    tv.t = d3.zoomIdentity.translate(W / 2, H / 2).scale(k).translate(-(x0 + x1) / 2, -(y0 + y1) / 2);
+  }
+  if (!q) tv.fitQ = '';
+  svg.call(zoom.transform, tv.t || d3.zoomIdentity);
+  smjesti();
+  const gumb = (t, lab, f) => { const b = el('button', {type: 'button', class: 'tv-mbtn', 'aria-label': lab, title: lab}, t); b.addEventListener('click', f); return b; };
+  const gumbi = el('div', {class: 'tv-mbtns'},
+    gumb('+', 'Približi', () => svg.transition().duration(250).call(zoom.scaleBy, 2)),
+    gumb('−', 'Udalji', () => svg.transition().duration(250).call(zoom.scaleBy, 0.5)),
+    gumb('⤢', 'Cijela Hrvatska', () => svg.transition().duration(300).call(zoom.transform, d3.zoomIdentity)));
+  let leg;
+  if (voda) {
+    const n = d3.rollup(pts, (v) => v.length, (p) => stockout(p.st) ? 'so' : p.st);
+    leg = [el('span', {class: 'tv-lg-n'}, voda.naziv + ', ' + danTxt(d) + ':'),
+      el('span', null, el('span', {class: 'tv-mdot', style: 'background:#2f8f4e'}), 'dostupno ' + (n.get('dostupno') || 0)),
+      el('span', null, el('span', {class: 'tv-mdot', style: 'background:#c4462f'}), 'stock-out ' + (n.get('so') || 0)),
+      el('span', null, el('span', {class: 'tv-mdot', style: 'background:color-mix(in srgb, var(--color-fg) 35%, var(--color-bg))'}), 'nije još u ponudi ' + (n.get('nije u ponudi') || 0)),
+      el('span', null, el('span', {class: 'tv-mdot tv-hdot'}), 'bez cjenika ' + (n.get('bez cjenika') || 0))];
+  } else {
+    const n = d3.rollup(pts, (v) => v.length, (p) => p.lanac_id);
+    leg = RED.filter((c) => tv.lanci.has(c)).map((c) => el('span', null, el('span', {class: 'tv-mdot', style: 'background:' + BOJE[c]}), IMENA[c] + ' ' + (n.get(c) || 0)));
+    leg.push(el('span', null, el('span', {class: 'tv-mdot tv-hdot'}), 'bez cjenika taj dan'));
+    if (tv.prikaz === 'ne') leg.push(el('span', {class: 'tv-lg-n'}, 'Za prikaz stock-outa odaberi vodu.'));
+  }
+  if (!pts.length) leg.push(el('span', {class: 'tv-lg-n'}, 'Nijedna trgovina ne odgovara odabiru.'));
+  box.replaceChildren(svg.node(), gumbi, el('div', {class: 'tv-legend'}, ...leg), tip);
+});
+
+const ST_TXT = {'dostupno': '✓ dostupno', 'nedostupno': '✗ nedostupno', 'nestalo': '✗ nestalo s popisa', 'nije u ponudi': 'nije još u ponudi', 'bez cjenika': 'bez cjenika'};
+const ST_TIT = {
+  'dostupno': 'Voda je tog dana u cjeniku trgovine kao dostupna.',
+  'nedostupno': 'Trgovina je vodu tog dana u cjeniku označila kao nedostupnu (stock-out).',
+  'nestalo': 'Voda je ranije bila u cjeniku ove trgovine, a tog dana je u njemu nema (stock-out).',
+  'nije u ponudi': 'Voda se u cjeniku ove trgovine pojavila tek kasnije.',
+  'bez cjenika': 'Trgovina tog dana nije objavila potpun cjenik.'};
+function badge(s) {
+  const cls = s === 'dostupno' ? 'tv-st-ok' : (stockout(s) ? 'tv-st-bad' : 'tv-st-nn');
+  return el('span', {class: 'tv-st ' + cls, title: ST_TIT[s]}, ST_TXT[s]);
+}
+function traka(r) {
+  const t = el('span', {class: 'tv-strip', 'aria-hidden': 'true'});
+  for (let i = 0; i < ND; i++) {
+    const s = r['s' + i];
+    const c = s === 'dostupno' ? 's-ok' : (stockout(s) ? 's-bad' : (s === 'nije u ponudi' ? 's-np' : 's-nc'));
+    t.append(el('i', {class: c + (i === tv.d ? ' s-cur' : ''), title: danTxt(i) + ': ' + s + (r['c' + i] != null ? ', ' + eur(r['c' + i]) + ' €' : '')}));
+  }
+  return t;
+}
+const zadnji = (r, d) => { for (let i = d - 1; i >= 0; i--) if (r['s' + i] !== 'bez cjenika') return i; return -1; };
+
+dash.draw('panel', (p) => {
+  const gt = dash.data('trgovine'), I = ix(), V = vode(), d = tv.d;
+  const s = gt.status === 'ok' && gt.data && tv.sel ? gt.data.find((x) => x.trgovina_id === tv.sel) : null;
+  if (!s) {
+    p.replaceChildren(el('span', {class: 'tv-lab'}, 'Trgovina'), el('h2', null, 'Klikni na trgovinu na karti'),
+      el('p', {class: 'tv-note'}, 'Ovdje će se pojaviti trgovina, popis svih njezinih voda s cijenom za odabrani dan i oznakom je li voda bila dostupna ili stock-out, te stanje kroz 10 dana. Klik na vodu u popisu prikazuje tu vodu na karti.'));
+    return;
+  }
+  const glava = [el('span', {class: 'tv-chain'}, el('span', {class: 'tv-mdot', style: 'background:' + BOJE[s.lanac_id]}), s.lanac + ' · ' + s.vrsta_trgovine), el('h2', null, s.adresa + (s.mjesto ? ', ' + s.mjesto : ''))];
+  const imaCj = s.cjenici[d] === '1';
+  glava.push(el('div', {class: 'tv-meta'}, DAN_IME[d][0].toUpperCase() + DAN_IME[d].slice(1) + ' ' + danTxt(d) + ': ', el('b', null, imaCj ? 'cjenik objavljen' : 'nema cjenika za taj dan'),
+    ' · cjenik ', mark('b', 'trgovine', 'dana_s_cjenikom', 'trgovina_id=' + enc(s.trgovina_id), String(s.dana_s_cjenikom)), ' od 10 dana',
+    s.tocnost === 'mjesto' ? ' · lokacija približna (središte mjesta)' : ''));
+  if (!I || !V) { p.replaceChildren(...glava, el('p', {class: 'tv-note'}, 'Učitavam cijene…')); return; }
+  const sve = (I.poTrg.get(s.trgovina_id) || []).map((r) => ({r, v: V.get(r.pid)})).filter((x) => x.v && (!tv.vrsta || x.v.vrsta === tv.vrsta));
+  const red = (x) => { const st = x.r['s' + d]; return st === 'dostupno' ? 0 : (stockout(st) ? 1 : 2); };
+  sve.sort((a, b) => (a.v.vrsta === b.v.vrsta ? 0 : (a.v.vrsta === 'Negazirana' ? -1 : 1)) || a.v.marka.localeCompare(b.v.marka, 'hr') || a.v.voda.localeCompare(b.v.voda, 'hr') || a.v.volumen_l - b.v.volumen_l || a.v.pakiranje - b.v.pakiranje);
+  const kids = [...glava];
+  const odabrana = tv.pid != null ? sve.find((x) => x.r.pid === tv.pid) : null;
+  if (odabrana) {
+    const r = odabrana.r, st = r['s' + d], w = 'id=' + enc(r.id);
+    const zi = st === 'bez cjenika' ? zadnji(r, d) : -1;
+    const cd = st === 'dostupno' ? d : (zi >= 0 && r['s' + zi] === 'dostupno' ? zi : -1);
+    kids.push(el('div', {class: 'tv-big'}, el('span', {class: 'tv-lab', style: 'width:100%'}, odabrana.v.naziv),
+      el('span', {class: 'tv-price'}, cd >= 0 ? mark('span', 'ponuda', 'c' + cd, w, eur(r['c' + cd])) : '—', cd >= 0 ? ' €' : ''),
+      badge(st), cd >= 0 && r.akcija_dani[cd] === '1' ? el('span', {class: 'tv-akc'}, 'akcija') : null,
+      zi >= 0 ? el('span', {class: 'tv-meta', style: 'width:100%'}, 'Zadnji cjenik prije toga: ' + danTxt(zi) + ' (' + r['s' + zi] + ').') : null,
+      el('span', {style: 'width:100%'}, traka(r))));
+  } else if (tv.pid != null && V.get(tv.pid)) {
+    kids.push(el('p', {class: 'tv-note'}, 'Ova trgovina u 10 dana nije imala ' + V.get(tv.pid).naziv + ' u cjeniku.'));
+  }
+  const nDost = sve.filter((x) => x.r['s' + d] === 'dostupno').length, nSo = sve.filter((x) => stockout(x.r['s' + d])).length;
+  const vidi = sve.filter((x) => tv.prikaz === 'da' ? x.r['s' + d] === 'dostupno' : (tv.prikaz === 'ne' ? stockout(x.r['s' + d]) : true));
+  kids.push(el('div', {class: 'tv-meta'}, el('b', null, String(sve.length)), ' voda u cjeniku ove trgovine · ', el('b', {style: 'color:var(--tv-ok)'}, String(nDost)), ' dostupno · ', el('b', {style: 'color:var(--tv-bad)'}, String(nSo)), ' stock-out za ' + danTxt(d)));
+  const tb = el('tbody');
+  let vr = null;
+  for (const x of vidi) {
+    if (x.v.vrsta !== vr) { vr = x.v.vrsta; tb.append(el('tr', {class: 'tv-grp'}, el('td', {colspan: 5}, vr))); }
+    const r = x.r, st = r['s' + d], on = r.pid === tv.pid;
+    const zi = st === 'bez cjenika' ? zadnji(r, d) : -1;
+    const cd = st === 'dostupno' ? d : (zi >= 0 && r['s' + zi] === 'dostupno' ? zi : -1);
+    const tr = el('tr', {'data-key': enc(r.id), class: 'tv-row' + (on ? ' tv-on' : ''), tabindex: '0', 'aria-selected': on ? 'true' : 'false', title: 'Prikaži ovu vodu na karti'},
+      el('td', null, x.v.voda),
+      el('td', {class: 'tv-num'}, pak(x.v)),
+      el('td', {class: 'tv-num'}, cd >= 0 ? mark('span', 'ponuda', 'c' + cd, 'id=' + enc(r.id), eur(r['c' + cd])) : '—', cd >= 0 && r.akcija_dani[cd] === '1' ? el('span', {class: 'tv-akc', title: 'akcijska cijena'}, 'A') : null, zi >= 0 && cd >= 0 ? el('span', {class: 'tv-akc', title: 'cijena iz cjenika od ' + danTxt(zi)}, danTxt(zi)) : null),
+      el('td', null, badge(st)),
+      el('td', null, traka(r)));
+    const izaberi = () => odaberiVodu(r.pid);
+    tr.addEventListener('click', izaberi);
+    tr.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); izaberi(); } });
+    tb.append(tr);
+  }
+  if (!vidi.length) tb.append(el('tr', null, el('td', {colspan: 5, class: 'tv-note', style: 'padding:14px 8px'}, sve.length ? 'Nijedna voda ne odgovara odabiru.' : 'U cjeniku ove trgovine nema vode odabrane vrste.')));
+  kids.push(el('div', {class: 'tv-wrap'}, el('table', {class: 'tv-table', 'data-source': 'ponuda', 'data-row-key': 'id', 'aria-label': 'Vode u ovoj trgovini'},
+    el('thead', null, el('tr', null, el('th', {'data-field': 'pid'}, 'Voda'), el('th', {class: 'tv-num'}, 'Litraža'), el('th', {class: 'tv-num', 'data-field': 'c' + d}, 'Cijena €'), el('th', {'data-field': 's' + d}, 'Stanje'), el('th', null, danTxt(0) + '–' + danTxt(ND - 1)))),
+    tb)));
+  kids.push(el('p', {class: 'tv-note'}, s.oznaka_dostupnosti === 'da'
+    ? s.lanac + ' u cjeniku označava dostupnost, pa „nedostupno” znači da je trgovina vodu tog dana sama navela kao nedostupnu.'
+    : s.lanac + ' nedostupne vode ne označava, nego ih izostavi iz cjenika trgovine, pa je stock-out voda koja je ranije bila u cjeniku, a tog dana je nema.'));
+  p.replaceChildren(...kids);
+});
+
+// ---- Cijena kroz vrijeme ----
+dash.draw('povijest', () => {
+  const box = document.getElementById('tv-hist-graf'), opis = document.getElementById('tv-hist-opis'), leg = document.getElementById('tv-hist-leg');
+  const P = window.__POV, g = dash.data('vode');
+  if (!box || g.status !== 'ok') return;
+  const V = g.data;
+  let v = tv.pid != null ? V.find((r) => r.pid === tv.pid) : null;
+  const auto = !v;
+  if (!v) v = V.filter((r) => !tv.vrsta || r.vrsta === tv.vrsta).sort((a, b) => b.trgovina - a.trgovina)[0];
+  box.replaceChildren(); leg.replaceChildren();
+  if (!v || !P || !P.dani) { opis.textContent = 'Povijest cijena još nije dostupna.'; return; }
+  const key = window.__VODE[v.pid].map(String).join('|');
+  const dani = Object.keys(P.dani).sort();
+  const ser = [];
+  for (const c of RED) {
+    if (!tv.lanci.has(c)) continue;
+    const pts = [];
+    for (const d of dani) { const x = P.dani[d][c] && P.dani[d][c][key]; if (x) pts.push({d: new Date(d + 'T12:00:00'), dan: d, min: x[0], med: x[1], max: x[2], n: x[3]}); }
+    if (pts.length) ser.push({c, pts});
+  }
+  opis.replaceChildren((auto ? 'Primjer: ' : ''), el('b', null, v.naziv), ' (' + v.vrsta.toLowerCase() + '). Linija je tipična (srednja) cijena u trgovinama lanca koje su taj dan imale vodu u cjeniku; zasjenjeno je od najniže do najviše. ' + (auto ? 'Odaberi vodu gore za njezinu povijest. ' : '') + 'Povijest se skuplja od ' + (dani.length ? danFmt(dani[0]) : '—') + ' i s vremenom raste.');
+  if (!ser.length) { box.append(el('p', {class: 'tv-note'}, 'Za ovu vodu nema podataka u povijesti za odabrane lance.')); return; }
+  const W = Math.max(320, box.clientWidth || 900), H = 280, m = {t: 10, r: 16, b: 26, l: 44};
+  const all = ser.flatMap((s) => s.pts);
+  const x = d3.scaleTime().domain(d3.extent(all, (p) => p.d)).range([m.l, W - m.r]);
+  if (x.domain()[0].getTime() === x.domain()[1].getTime()) x.domain([d3.timeDay.offset(x.domain()[0], -1), d3.timeDay.offset(x.domain()[1], 1)]);
+  const y = d3.scaleLinear().domain([d3.min(all, (p) => p.min) * 0.95, d3.max(all, (p) => p.max) * 1.05]).nice().range([H - m.b, m.t]);
+  const svg = d3.select(box).append('svg').attr('viewBox', [0, 0, W, H]);
+  svg.append('g').attr('transform', 'translate(0,' + (H - m.b) + ')').call(d3.axisBottom(x).ticks(Math.min(8, W / 90)).tickFormat((d) => d.getDate() + '. ' + (d.getMonth() + 1) + '.')).call((g) => g.select('.domain').attr('stroke', 'var(--color-border-line)')).call((g) => g.selectAll('line').attr('stroke', 'var(--color-border-line)'));
+  svg.append('g').attr('transform', 'translate(' + m.l + ',0)').call(d3.axisLeft(y).ticks(5).tickSize(-(W - m.l - m.r)).tickFormat((d) => eur(d) + ' €')).call((g) => g.select('.domain').remove()).call((g) => g.selectAll('line').attr('stroke', 'var(--color-border-line)').attr('stroke-opacity', 0.6));
+  const one = all.length === ser.length;
+  for (const s of ser) {
+    svg.append('path').datum(s.pts).attr('fill', BOJE[s.c]).attr('fill-opacity', 0.1).attr('d', d3.area().x((p) => x(p.d)).y0((p) => y(p.min)).y1((p) => y(p.max)));
+    svg.append('path').datum(s.pts).attr('fill', 'none').attr('stroke', BOJE[s.c]).attr('stroke-width', 2).attr('d', d3.line().x((p) => x(p.d)).y((p) => y(p.med)));
+    if (one || s.pts.length < 15) svg.append('g').selectAll('circle').data(s.pts).join('circle').attr('cx', (p) => x(p.d)).attr('cy', (p) => y(p.med)).attr('r', 2.5).attr('fill', BOJE[s.c]);
+    leg.append(el('span', null, el('i', {style: 'background:' + BOJE[s.c]}), IMENA[s.c] + ' ' + eur(s.pts[s.pts.length - 1].med) + ' €'));
+  }
+  const tip = el('div', {class: 'tv-hist-tip', style: 'display:none'});
+  box.style.position = 'relative'; box.append(tip);
+  svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', W - m.l - m.r).attr('height', H - m.t - m.b).attr('fill', 'transparent')
+    .on('mousemove', (ev) => {
+      const [mx] = d3.pointer(ev); const t = x.invert(mx);
+      const dan = dani.reduce((a, b) => Math.abs(new Date(b + 'T12:00:00') - t) < Math.abs(new Date(a + 'T12:00:00') - t) ? b : a);
+      const lines = ser.map((s) => [s.c, s.pts.find((p) => p.dan === dan)]).filter((z) => z[1]);
+      if (!lines.length) { tip.style.display = 'none'; return; }
+      tip.replaceChildren(el('b', null, danFmt(dan)), ...lines.map(([c, p]) => el('div', null, el('span', {style: 'color:' + BOJE[c]}, '● '), IMENA[c] + ': ' + eur(p.med) + ' € (' + eur(p.min) + '–' + eur(p.max) + ', ' + p.n + ' trg.)')));
+      tip.style.display = 'block';
+      const px = mx / W * box.clientWidth;
+      tip.style.left = Math.min(px + 12, box.clientWidth - 230) + 'px'; tip.style.top = '8px';
+    })
+    .on('mouseleave', () => { tip.style.display = 'none'; });
+});
+function danFmt(x) { return (+x.slice(8)) + '. ' + (+x.slice(5, 7)) + '. ' + x.slice(0, 4) + '.'; }
+</script>
+
+<p class="tv-foot">Podaci se osvježavaju svako jutro iz javnih cjenika trgovačkih lanaca. Zadnje osvježavanje: <span id="tv-osvjezeno">—</span>. Kod i podaci: <a href="https://github.com/trglanci/voda-trgovine">github.com/trglanci/voda-trgovine</a>.</p>
+<script>
+(async () => {
+  try {
+    const v = Date.now();
+    const [d, ob, meta] = await Promise.all([
+      fetch('podaci/trgovine-vode.json?v=' + v).then((r) => r.json()),
+      fetch('podaci/obris.json').then((r) => r.json()),
+      fetch('podaci/meta.json?v=' + v).then((r) => r.ok ? r.json() : {}).catch(() => ({}))]);
+    const pv = await fetch('podaci/povijest.json?v=' + v).then((r) => r.ok ? r.json() : null).catch(() => null);
+    if (pv && pv.d) {
+      const dn = {};
+      pv.d.forEach((x, i) => { const o = {}; for (const c in pv.s) for (const k in pv.s[c]) { const a = pv.s[c][k][i]; if (a) (o[c] = o[c] || {})[k] = a; } dn[x] = o; });
+      window.__POV = {dani: dn};
+    }
+    window.__VODE = d.vode;
+    window.__DANI = d.dani;
+    window.ND = d.dani.length;
+    const f = (x) => (+x.slice(8)) + '. ' + (+x.slice(5, 7)) + '.';
+    const dn = ['ned', 'pon', 'uto', 'sri', 'čet', 'pet', 'sub'];
+    const box = document.querySelector('.tv-days');
+    d.dani.forEach((x, i) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'tv-day'; b.dataset.dan = i;
+      b.setAttribute('aria-pressed', i === d.dani.length - 1 ? 'true' : 'false');
+      const sm = document.createElement('small'); sm.textContent = dn[new Date(x + 'T12:00:00').getDay()];
+      b.append(sm, f(x));
+      box.append(b);
+    });
+    for (const e of document.querySelectorAll('.tv-raspon')) e.textContent = 'od ' + f(d.dani[0]) + ' do ' + f(d.dani[d.dani.length - 1]) + ' ' + d.dani[d.dani.length - 1].slice(0, 4) + '.';
+    if (meta.osvjezeno) document.getElementById('tv-osvjezeno').textContent = meta.osvjezeno;
+    for (const s of document.querySelectorAll('script[type="text/tv"]')) {
+      const n = document.createElement('script'); n.textContent = s.textContent; document.body.append(n);
+    }
+    dash.__start({trgovine: d, vode: d, ponuda: d, obris: ob});
+  } catch (e) {
+    console.error(e);
+    dash.__fail();
+  }
+})();
+</script>
+</body>
+</html>

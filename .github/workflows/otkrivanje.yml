@@ -3,6 +3,8 @@ on:
   workflow_dispatch:
   push:
     paths: ['.github/workflows/otkrivanje.yml']
+permissions:
+  contents: write
 jobs:
   otkrij:
     runs-on: ubuntu-latest
@@ -18,7 +20,10 @@ jobs:
           # dodatni pokušaji za Spar
           curl -sL -A "$UA" --max-time 60 -o out/spar_api.json "https://www.spar.hr/datoteke_cjenici/Popis_cjenika.json" || true
           ls -la out
-      - uses: actions/upload-artifact@v4
-        with:
-          name: popisi
-          path: out/
+      - name: Spremi u granu otkrivanje
+        run: |
+          cd out
+          git init -q -b otkrivanje
+          git -c user.name=bot -c user.email=bot@example.com add -A
+          git -c user.name=bot -c user.email=bot@example.com commit -qm otkrivanje
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" otkrivanje

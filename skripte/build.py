@@ -18,7 +18,7 @@ CHAINS = [
     ('tommy', 'Tommy', '#d6006f', 'popis'),
 ]
 
-DROP = {'Vodka', 'Gillette', 'Garnier', 'Nivea', 'Afrodita', 'Spar Enjoy', 'Surprise', 'Fructal', 'Krumpir', 'Paw', 'Amb', 'Case', 'Vistra', 'Axe', 'Dove', 'Iznenadjenje', 'Soofty', 'Silan', 'Maison Forine', 'Oshee', 'Alca - Loreal', 'Awt - Henkel Deterdženti',
+DROP = {'Kala', 'Kala (staklena boca)', 'Kala (sportski čep)', 'Vodka', 'Gillette', 'Garnier', 'Nivea', 'Afrodita', 'Spar Enjoy', 'Surprise', 'Fructal', 'Krumpir', 'Paw', 'Amb', 'Case', 'Vistra', 'Axe', 'Dove', 'Iznenadjenje', 'Soofty', 'Silan', 'Maison Forine', 'Oshee', 'Alca - Loreal', 'Awt - Henkel Deterdženti',
         'Orbico D.o.o.', 'Narta Trgovina D.o.o.', 'Pohit D.o.o.', 'Jagoda Trgovina D.o.o.', 'Gillette', 'Garnier', 'Nivea', 'Afrodita',
         'Vichy', 'Listerine', 'Pierre Cardin', 'Mi', 'Min', 'Biobaza', 'Vit', 'Gnojivo', 'Asef', 'Aurora Kozmetika D.o.o.',
         'Fairyland Health D.o.o.', 'Spar Enjoy', 'Fructal'}

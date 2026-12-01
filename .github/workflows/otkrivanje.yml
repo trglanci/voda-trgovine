@@ -2,7 +2,7 @@ name: Otkrivanje popisa cjenika
 on:
   workflow_dispatch:
   push:
-    paths: ['.github/workflows/otkrivanje.yml']
+    paths: ['.github/workflows/otkrivanje.yml', 'skripte/**']
 permissions:
   contents: write
 jobs:
@@ -10,16 +10,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Skini stranice s popisima
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Popisi datoteka i uzorci
         run: |
-          UA="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
+          pip install -q requests
           mkdir -p out
-          while read -r ime url; do
-            curl -sL -A "$UA" -H "Accept-Language: hr,en;q=0.8" --max-time 60 -D "out/$ime.headers" -o "out/$ime.html" "$url" || true
-          done < probe/urls.txt
-          # dodatni pokušaji za Spar
-          curl -sL -A "$UA" --max-time 60 -o out/spar_api.json "https://www.spar.hr/datoteke_cjenici/Popis_cjenika.json" || true
-          ls -la out
+          cd skripte && python otkrij.py && mv out/* ../out/
       - name: Spremi u granu otkrivanje
         run: |
           cd out

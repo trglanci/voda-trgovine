@@ -568,9 +568,9 @@ dash.draw('karta', (box) => {
     tv.legEl = el('div', {class: 'tv-legend'});
     box.replaceChildren(tv.mapEl, tv.legEl);
     const m = L.map(tv.mapEl, {preferCanvas: true, zoomSnap: 0.5, minZoom: 6, maxZoom: 19, worldCopyJump: false, maxBounds: [[40.5, 11], [48.5, 22]]});
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-      subdomains: 'abcd', maxZoom: 20,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>'}).addTo(m);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'}).addTo(m);
     m.fitBounds(HR);
     const Cel = L.Control.extend({options: {position: 'topleft'}, onAdd: () => {
       const b = L.DomUtil.create('a', 'tv-lbtn'); b.href = '#'; b.title = 'Cijela Hrvatska'; b.setAttribute('role', 'button'); b.textContent = '⤢';

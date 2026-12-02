@@ -15,6 +15,14 @@ html,body{margin:0;background:var(--color-bg);color:var(--color-fg);font-family:
 body{padding:24px clamp(12px,3vw,40px);max-width:1400px;margin:0 auto}
 .dash-select{font:inherit;font-size:var(--cds-font-size-caption);padding:5px 8px;border:1px solid var(--color-border-line);border-radius:8px;background:var(--color-bg);color:var(--color-fg)}
 .dash-skeleton{opacity:.55}
+.tv .tv-lmap{height:min(72vh,680px);min-height:420px;width:100%;z-index:0;background:#e9eef2}
+.tv .tv-map .tv-legend{z-index:500}
+.tv .tv-lbtn{font-size:17px;font-weight:600;color:#222!important}
+.leaflet-tooltip.tv-ltip{font:12.5px var(--font-anthropic-sans);padding:4px 9px;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.15);white-space:nowrap}
+.tv .tv-gmaps{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 2px}
+.tv .tv-gmaps a{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;text-decoration:none;color:var(--color-fg);border:1px solid var(--color-border-line);background:var(--color-bg);border-radius:8px;padding:5px 10px}
+.tv .tv-gmaps a:hover{background:var(--tv-sel)}
+@media (max-width:700px){.tv .tv-lmap{height:62vh;min-height:360px}}
 .tv-cmp{margin-top:var(--cds-gap-lg)}
 .tv-cmp .tv-cmp-pick{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:end;margin:12px 0 6px}
 .tv-cmp .tv-cmp-pick label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--color-fg-muted);min-width:0}
@@ -59,7 +67,9 @@ body{padding:24px clamp(12px,3vw,40px);max-width:1400px;margin:0 auto}
 .tv-hist-tip{position:absolute;pointer-events:none;background:var(--cds-surface-popover);border:1px solid var(--cds-border);border-radius:8px;padding:6px 8px;font-size:12px;box-shadow:var(--cds-shadow-popover);white-space:nowrap}
 .tv-foot{margin-top:28px;color:var(--color-fg-muted);font-size:12px}
 </style>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script src="okvir.js"></script>
 </head>
 <body>
@@ -479,7 +489,7 @@ for (const b of document.querySelectorAll('.tv [data-lanac]')) b.addEventListene
 });
 for (const inp of document.querySelectorAll('.tv #trazi')) inp.addEventListener('input', () => { tv.q = inp.value; dash.draw('karta'); });
 function odaberiVodu(pid) { tv.pid = pid; osvjezi(); }
-function odaberiTrgovinu(id) { tv.sel = id; osvjezi('karta', 'panel'); }
+function odaberiTrgovinu(id, leti) { tv.sel = id; tv.leti = !!leti; osvjezi('karta', 'panel'); }
 
 dash.draw('voda-izbor', (sel) => {
   const g = dash.data('vode');
@@ -547,26 +557,32 @@ dash.draw('sazetak', (box) => {
 });
 
 dash.draw('karta', (box) => {
-  const gt = dash.data('trgovine'), go = dash.data('obris');
-  if (gt.status === 'loading' || go.status === 'loading') { box.classList.add('dash-skeleton'); return; }
+  const gt = dash.data('trgovine');
+  if (gt.status === 'loading') { box.classList.add('dash-skeleton'); return; }
   box.classList.remove('dash-skeleton');
-  if (gt.status !== 'ok' || go.status !== 'ok' || !gt.data || !go.data) { box.replaceChildren(el('p', {class: 'tv-note', style: 'padding:16px'}, 'Karta se nije mogla učitati.')); return; }
+  if (gt.status !== 'ok' || !gt.data || !window.L) { box.replaceChildren(el('p', {class: 'tv-note', style: 'padding:16px'}, 'Karta se nije mogla učitati.')); return; }
   const I = ix(), V = vode(), d = tv.d;
-  const W = 900, H = 800;
-  const geo = (r) => JSON.parse(r.geometrija);
-  const drzave = go.data.filter((r) => r.vrsta === 'drzava').map((r) => ({type: 'Feature', properties: {id: r.oznaka}, geometry: geo(r)}));
-  const ceste = go.data.filter((r) => r.vrsta === 'autocesta').map((r) => ({type: 'Feature', properties: {ref: r.oznaka}, geometry: geo(r)}));
-  const hr = drzave.find((f) => f.properties.id === 'HR');
-  const proj = d3.geoMercator().fitExtent([[24, 24], [W - 24, H - 24]], hr);
-  const path = d3.geoPath(proj);
-  const gradovi = go.data.filter((r) => r.vrsta === 'grad').map((r) => { const xy = proj(geo(r).coordinates); return {ime: r.oznaka, razina: r.razina, x: xy[0], y: xy[1]}; });
-  const svg = d3.create('svg').attr('viewBox', '0 0 ' + W + ' ' + H).attr('class', 'tv-svg').attr('role', 'group').attr('aria-label', 'Karta Hrvatske s trgovinama');
-  svg.append('rect').attr('class', 'tv-sea').attr('width', W).attr('height', H);
-  const g = svg.append('g');
-  g.append('g').selectAll('path').data(drzave.filter((f) => f.properties.id !== 'HR')).join('path').attr('class', 'tv-land-n').attr('d', path);
-  g.append('path').datum(hr).attr('class', 'tv-land-hr').attr('d', path);
-  g.append('g').selectAll('path').data(ceste).join('path').attr('class', 'tv-road').attr('d', path);
-  const ov = svg.append('g');
+  const HR = [[42.38, 13.45], [46.56, 19.45]];
+  if (!tv.map || !box.contains(tv.mapEl)) {
+    tv.mapEl = el('div', {class: 'tv-lmap', role: 'region', 'aria-label': 'Karta Hrvatske s trgovinama'});
+    tv.legEl = el('div', {class: 'tv-legend'});
+    box.replaceChildren(tv.mapEl, tv.legEl);
+    const m = L.map(tv.mapEl, {preferCanvas: true, zoomSnap: 0.5, minZoom: 6, maxZoom: 19, worldCopyJump: false, maxBounds: [[40.5, 11], [48.5, 22]]});
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+      subdomains: 'abcd', maxZoom: 20,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>'}).addTo(m);
+    m.fitBounds(HR);
+    const Cel = L.Control.extend({options: {position: 'topleft'}, onAdd: () => {
+      const b = L.DomUtil.create('a', 'tv-lbtn'); b.href = '#'; b.title = 'Cijela Hrvatska'; b.setAttribute('role', 'button'); b.textContent = '⤢';
+      L.DomEvent.on(b, 'click', (e) => { L.DomEvent.preventDefault(e); m.flyToBounds(HR, {duration: 0.6}); });
+      const w = L.DomUtil.create('div', 'leaflet-bar'); w.append(b); L.DomEvent.disableClickPropagation(w); return w; }});
+    new Cel().addTo(m);
+    tv.layer = L.layerGroup().addTo(m);
+    tv.map = m;
+    m.on('zoomend', () => dash.draw('karta'));
+    setTimeout(() => m.invalidateSize(), 50);
+  }
+  const map = tv.map;
   const q = norm(tv.q).trim();
   const voda = tv.pid != null && V ? V.get(tv.pid) : null;
   const poVodi = voda && I ? new Map((I.poVodi.get(tv.pid) || []).map((r) => [r.trgovina_id, r])) : null;
@@ -582,62 +598,40 @@ dash.draw('karta', (box) => {
     if (voda && st == null) continue;
     if (tv.prikaz === 'da' && (voda ? st !== 'dostupno' : st !== 'cjenik')) continue;
     if (tv.prikaz === 'ne' && (voda ? !stockout(st) : true)) continue;
-    const xy = proj([s.lon, s.lat]);
-    pts.push(Object.assign({x: xy[0], y: xy[1], st}, s));
+    pts.push(Object.assign({st}, s));
   }
   const rang = (p) => p.trgovina_id === tv.sel ? 9 : (p.st === 'nedostupno' || p.st === 'nestalo' ? 3 : (p.st === 'dostupno' ? 2 : 1));
-  pts.sort((a, b) => rang(a) - rang(b) || a.y - b.y);
-  const boja = (p) => voda ? (SB[p.st] || 'color-mix(in srgb, var(--color-fg) 35%, var(--color-bg))') : BOJE[p.lanac_id];
+  pts.sort((a, b) => rang(a) - rang(b));
+  const SIVA = '#9a978f';
+  const boja = (p) => voda ? (SB[p.st] || SIVA) : BOJE[p.lanac_id];
   const prazno = (p) => p.st === 'bez cjenika';
   const opis = (p) => imeT(p) + ' · ' + p.adresa + (p.mjesto ? ', ' + p.mjesto : '') + (voda ? ' · ' + (p.st === 'dostupno' ? 'dostupno' : (stockout(p.st) ? 'stock-out' : p.st)) : (p.st === 'bez cjenika' ? ' · bez cjenika taj dan' : ''));
-  const tip = el('div', {class: 'tv-tip', hidden: ''});
-  const pins = ov.append('g').selectAll('circle').data(pts).join('circle')
-    .attr('class', (p) => 'tv-pin' + (prazno(p) ? ' tv-hollow' : '') + (p.trgovina_id === tv.sel ? ' tv-pin-sel' : ''))
-    .attr('fill', boja).style('stroke', (p) => prazno(p) ? boja(p) : null)
-    .attr('tabindex', 0).attr('role', 'button').attr('aria-label', opis);
-  const grad = ov.append('g').selectAll('g').data(gradovi).join('g').attr('class', (c) => 'tv-city tv-city-' + c.razina);
-  grad.append('circle').attr('r', (c) => c.razina === 1 ? 3 : 2.2);
-  grad.append('text').attr('x', 6).attr('y', -5).text((c) => c.ime);
-  const smjesti = () => {
-    const t = tv.t || d3.zoomIdentity, k = t.k;
-    g.attr('transform', t);
-    pins.attr('cx', (p) => t.applyX(p.x)).attr('cy', (p) => t.applyY(p.y)).attr('r', (p) => p.trgovina_id === tv.sel ? 8 : (k >= 8 ? 6.5 : (k >= 3 ? 5 : (k >= 1.6 ? 4 : 3.4))));
-    grad.attr('transform', (c) => 'translate(' + t.applyX(c.x) + ',' + t.applyY(c.y) + ')').attr('display', (c) => c.razina === 1 || k >= 2.2 ? null : 'none');
-  };
-  pins.on('click', (ev, p) => { ev.stopPropagation(); odaberiTrgovinu(p.trgovina_id); })
-    .on('keydown', (ev, p) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); odaberiTrgovinu(p.trgovina_id); } })
-    .on('mouseenter focus', (ev, p) => {
-      const r = box.getBoundingClientRect(), c = ev.currentTarget.getBoundingClientRect();
-      tip.textContent = opis(p);
-      tip.style.left = (c.left + c.width / 2 - r.left) + 'px';
-      tip.style.top = (c.top - r.top) + 'px';
-      tip.hidden = false;
-    })
-    .on('mouseleave blur', () => { tip.hidden = true; });
-  const zoom = d3.zoom().scaleExtent([1, 120]).translateExtent([[0, 0], [W, H]])
-    .on('zoom', (ev) => { tv.t = ev.transform; smjesti(); tip.hidden = true; });
-  svg.call(zoom).on('dblclick.zoom', null);
+  const z = map.getZoom(), r0 = z >= 14 ? 8 : (z >= 12 ? 6.5 : (z >= 10 ? 5 : (z >= 8 ? 4 : 3.2)));
+  tv.layer.clearLayers();
+  let selP = null;
+  for (const p of pts) {
+    const sel = p.trgovina_id === tv.sel, c = boja(p);
+    if (sel) selP = p;
+    const mk = L.circleMarker([p.lat, p.lon], prazno(p)
+      ? {radius: sel ? r0 + 4 : r0, color: c, weight: sel ? 3 : 1.6, fillColor: '#fff', fillOpacity: 0.85}
+      : {radius: sel ? r0 + 4 : r0, color: sel ? '#111' : '#fff', weight: sel ? 3 : 1, fillColor: c, fillOpacity: 0.95});
+    mk.bindTooltip(opis(p), {direction: 'top', offset: [0, -r0], className: 'tv-ltip'});
+    mk.on('click', () => odaberiTrgovinu(p.trgovina_id));
+    mk.addTo(tv.layer);
+  }
   if (q && q !== tv.fitQ && pts.length) {
     tv.fitQ = q;
-    const [x0, x1] = d3.extent(pts, (p) => p.x), [y0, y1] = d3.extent(pts, (p) => p.y);
-    const k = Math.max(1, Math.min(60, 0.8 / Math.max((x1 - x0 + 1) / W, (y1 - y0 + 1) / H)));
-    tv.t = d3.zoomIdentity.translate(W / 2, H / 2).scale(k).translate(-(x0 + x1) / 2, -(y0 + y1) / 2);
+    map.flyToBounds(L.latLngBounds(pts.map((p) => [p.lat, p.lon])), {padding: [40, 40], maxZoom: 15, duration: 0.6});
   }
   if (!q) tv.fitQ = '';
-  svg.call(zoom.transform, tv.t || d3.zoomIdentity);
-  smjesti();
-  const gumb = (t, lab, f) => { const b = el('button', {type: 'button', class: 'tv-mbtn', 'aria-label': lab, title: lab}, t); b.addEventListener('click', f); return b; };
-  const gumbi = el('div', {class: 'tv-mbtns'},
-    gumb('+', 'Približi', () => svg.transition().duration(250).call(zoom.scaleBy, 2)),
-    gumb('−', 'Udalji', () => svg.transition().duration(250).call(zoom.scaleBy, 0.5)),
-    gumb('⤢', 'Cijela Hrvatska', () => svg.transition().duration(300).call(zoom.transform, d3.zoomIdentity)));
+  if (tv.leti && selP) { tv.leti = false; map.flyTo([selP.lat, selP.lon], Math.max(map.getZoom(), 14), {duration: 0.7}); }
   let leg;
   if (voda) {
     const n = d3.rollup(pts, (v) => v.length, (p) => stockout(p.st) ? 'so' : p.st);
     leg = [el('span', {class: 'tv-lg-n'}, voda.naziv + ', ' + danTxt(d) + ':'),
       el('span', null, el('span', {class: 'tv-mdot', style: 'background:#2f8f4e'}), 'dostupno ' + (n.get('dostupno') || 0)),
       el('span', null, el('span', {class: 'tv-mdot', style: 'background:#c4462f'}), 'stock-out ' + (n.get('so') || 0)),
-      el('span', null, el('span', {class: 'tv-mdot', style: 'background:color-mix(in srgb, var(--color-fg) 35%, var(--color-bg))'}), 'nije još u ponudi ' + (n.get('nije u ponudi') || 0)),
+      el('span', null, el('span', {class: 'tv-mdot', style: 'background:' + SIVA}), 'nije još u ponudi ' + (n.get('nije u ponudi') || 0)),
       el('span', null, el('span', {class: 'tv-mdot tv-hdot'}), 'bez cjenika ' + (n.get('bez cjenika') || 0))];
   } else {
     const n = d3.rollup(pts, (v) => v.length, (p) => p.lanac_id);
@@ -646,7 +640,7 @@ dash.draw('karta', (box) => {
     if (tv.prikaz === 'ne') leg.push(el('span', {class: 'tv-lg-n'}, 'Za prikaz stock-outa odaberi vodu.'));
   }
   if (!pts.length) leg.push(el('span', {class: 'tv-lg-n'}, 'Nijedna trgovina ne odgovara odabiru.'));
-  box.replaceChildren(svg.node(), gumbi, el('div', {class: 'tv-legend'}, ...leg), tip);
+  tv.legEl.replaceChildren(...leg);
 });
 
 const ST_TXT = {'dostupno': '✓ dostupno', 'nedostupno': '✗ nedostupno', 'nestalo': '✗ nestalo s popisa', 'nije u ponudi': 'nije još u ponudi', 'bez cjenika': 'bez cjenika'};
@@ -680,6 +674,12 @@ dash.draw('panel', (p) => {
     return;
   }
   const glava = [el('span', {class: 'tv-chain'}, el('span', {class: 'tv-mdot', style: 'background:' + BOJE[s.lanac_id]}), imeT(s) + (s.vrsta_trgovine ? ' · ' + s.vrsta_trgovine : '')), el('h2', null, s.adresa + (s.mjesto ? ', ' + s.mjesto : ''))];
+  if (s.lat != null) {
+    const ll = s.lat + ',' + s.lon;
+    glava.push(el('div', {class: 'tv-gmaps'},
+      el('a', {href: 'https://www.google.com/maps/search/?api=1&query=' + ll, target: '_blank', rel: 'noopener'}, '📍 Otvori u Google Maps'),
+      el('a', {href: 'https://www.google.com/maps/dir/?api=1&destination=' + ll, target: '_blank', rel: 'noopener'}, '🧭 Upute do trgovine')));
+  }
   const imaCj = s.cjenici[d] === '1';
   glava.push(el('div', {class: 'tv-meta'}, DAN_IME[d][0].toUpperCase() + DAN_IME[d].slice(1) + ' ' + danTxt(d) + ': ', el('b', null, imaCj ? 'cjenik objavljen' : 'nema cjenika za taj dan'),
     ' · cjenik ', mark('b', 'trgovine', 'dana_s_cjenikom', 'trgovina_id=' + enc(s.trgovina_id), String(s.dana_s_cjenikom)), ' od ' + ND + ' dana',
@@ -875,7 +875,7 @@ dash.draw('usporedba', (sec) => {
       el('td', {class: 'tv-num tv-pa' + (jA ? ' tv-cheap' : '')}, eur(x.xa)),
       el('td', {class: 'tv-num tv-pb' + (jB ? ' tv-cheap' : '')}, eur(x.xb)),
       el('td', {class: 'tv-num'}, x.raz === 0 ? 'isto' : el('span', {class: 'tv-diff ' + (jA ? 'tv-pa' : 'tv-pb')}, (jA ? 'A' : 'B') + ' −' + eur(Math.abs(x.raz)) + jed, el('small', {style: 'font-weight:400;color:var(--color-fg-muted)'}, p))));
-    const go = () => { odaberiTrgovinu(x.t.trgovina_id); const m = document.querySelector('.tv [data-draw="karta"]'); if (m && m.scrollIntoView) m.scrollIntoView({behavior: 'smooth', block: 'center'}); };
+    const go = () => { odaberiTrgovinu(x.t.trgovina_id, true); const m = document.querySelector('.tv [data-draw="karta"]'); if (m && m.scrollIntoView) m.scrollIntoView({behavior: 'smooth', block: 'center'}); };
     tr.addEventListener('click', go);
     tr.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') go(); });
     tl.append(tr);

@@ -1,0 +1,40 @@
+name: Benzinske postaje
+on:
+  schedule:
+    - cron: '43 7 * * *'
+  workflow_dispatch:
+    inputs:
+      dani:
+        description: 'Datumi (YYYY-MM-DD, zarezom); prazno = jučer i danas'
+        required: false
+      lanci:
+        description: 'Lanci (prazno = svi)'
+        required: false
+permissions:
+  contents: write
+concurrency: dnevno
+jobs:
+  preuzmi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q requests
+      - name: Preuzmi cjenike benzinskih
+        env:
+          DANI: ${{ inputs.dani }}
+          LANCI: ${{ inputs.lanci }}
+        run: |
+          cd skripte
+          if [ -z "$DANI" ]; then DANI="$(TZ=Europe/Zagreb date -d yesterday +%F),$(TZ=Europe/Zagreb date +%F)"; fi
+          for d in ${DANI//,/ }; do python benz.py "$d" $LANCI || true; done
+      - name: Spremi
+        run: |
+          git config user.name "voda-bot"
+          git config user.email "voda-bot@users.noreply.github.com"
+          git add podaci/benz
+          git commit -q -m "Benzinske $(TZ=Europe/Zagreb date +%F)" || echo "nema promjena"
+          for i in 1 2 3; do git pull -q --rebase -X theirs origin main && git push -q && break; sleep 5; done

@@ -76,6 +76,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
   <div class="filters">
     <div class="chips" id="lanci" role="group" aria-label="Lanci"></div>
     <label class="f">Voda <select id="voda"></select></label>
+    <label class="f"><input type="checkbox" id="pojed"> i promjene na samo 1–2 postaje</label>
     <label class="f">Postaja <input type="search" id="trazi" placeholder="mjesto ili adresa" list="postaje-lista" autocomplete="off"></label>
     <datalist id="postaje-lista"></datalist>
   </div>
@@ -129,7 +130,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
   const ime = (vi) => { const w = V[vi]; return w[0] + ' ' + vol(w[2]) + (+w[3] > 1 ? ' × ' + w[3] : ''); };
   const vrsta = (vi) => V[vi][1] === '1' ? 'gazirana' : 'negazirana';
   const el = (t, a, ...k) => { const e = document.createElement(t); if (a) for (const [x, y] of Object.entries(a)) { if (y == null) continue; if (x === 'class') e.className = y; else e.setAttribute(x, y); } for (const c of k) if (c != null) e.append(c); return e; };
-  const S = {lanci: new Set(RED), voda: '', postaja: null};
+  const S = {lanci: new Set(RED), voda: '', postaja: null, pojed: false};
   if (ND) document.getElementById('raspon').textContent = 'Podaci od ' + dat(0, true) + ' do ' + dat(ND - 1, true);
 
   // --- promjene ---
@@ -168,6 +169,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
     sel.append(og);
   }
   sel.onchange = () => { S.voda = sel.value; crtaj(); };
+  document.getElementById('pojed').onchange = (ev) => { S.pojed = ev.target.checked; crtaj(); };
   const dl = document.getElementById('postaje-lista'), idx = new Map();
   for (const c of RED) for (const [sk, p] of Object.entries(B.postaje[c] || {})) { const t = B.lanci[c] + ' · ' + lijepo(p[0]); idx.set(t, [c, sk]); dl.append(el('option', {value: t})); }
   const tr = document.getElementById('trazi');
@@ -178,8 +180,8 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
   let limit = 40;
   function crtajPromjene() {
     const box = document.getElementById('promjene');
-    const lst = EV.filter((e) => S.lanci.has(e.c) && (!S.voda || e.vi === +S.voda)).sort((a, b) => b.d - a.d || b.st.length - a.st.length);
-    if (!lst.length) { box.replaceChildren(el('p', {class: 'empty'}, ND < 2 ? 'Još nema promjena: potrebna su barem dva dana podataka.' : 'U ovom razdoblju nije bilo promjena cijena za odabir.')); return; }
+    const lst = EV.filter((e) => S.lanci.has(e.c) && (!S.voda || e.vi === +S.voda) && (S.pojed || S.voda || e.st.length >= 3)).sort((a, b) => b.d - a.d || b.st.length - a.st.length);
+    if (!lst.length) { box.replaceChildren(el('p', {class: 'empty'}, ND < 2 ? 'Još nema promjena: potrebna su barem dva dana podataka.' : 'U ovom razdoblju nije bilo promjena cijena za odabir' + (S.pojed ? '.' : ' na 3 ili više postaja. Uključi „i promjene na samo 1–2 postaje” za pojedinačne.'))); return; }
     const out = [], vid = lst.slice(0, limit);
     for (const [d, es] of d3.group(vid, (e) => e.d)) {
       const blk = el('div', {class: 'day'}, el('h3', null, datDug(d)));

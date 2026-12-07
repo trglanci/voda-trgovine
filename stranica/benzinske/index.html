@@ -145,7 +145,10 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
     }
   }
   const EV = [...ev.values()];
-  const postajaIme = (c, sk) => { const p = B.postaje[c] && B.postaje[c][sk]; return p ? p[0] : sk; };
+  const lijepo = (t) => t === t.toLowerCase() ? t.replace(/(^|\s)(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/\bB B\b/g, 'bb') : t;
+  const postajaIme = (c, sk) => { const p = B.postaje[c] && B.postaje[c][sk]; return p ? lijepo(p[0]) : sk; };
+  const prviDan = {};
+  for (const c of RED) { const ps = Object.values(B.postaje[c] || {}); for (let d = 0; d < ND; d++) if (ps.some((p) => p[1][d] === '1')) { prviDan[c] = d; break; } }
 
   // --- kontrole ---
   const lc = document.getElementById('lanci');
@@ -166,11 +169,11 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
   }
   sel.onchange = () => { S.voda = sel.value; crtaj(); };
   const dl = document.getElementById('postaje-lista'), idx = new Map();
-  for (const c of RED) for (const [sk, p] of Object.entries(B.postaje[c] || {})) { const t = B.lanci[c] + ' · ' + p[0]; idx.set(t, [c, sk]); dl.append(el('option', {value: t})); }
+  for (const c of RED) for (const [sk, p] of Object.entries(B.postaje[c] || {})) { const t = B.lanci[c] + ' · ' + lijepo(p[0]); idx.set(t, [c, sk]); dl.append(el('option', {value: t})); }
   const tr = document.getElementById('trazi');
   tr.addEventListener('change', () => { const x = idx.get(tr.value); if (x) otvoriPostaju(...x); });
   tr.addEventListener('input', () => { const x = idx.get(tr.value); if (x) otvoriPostaju(...x); else if (!tr.value) { S.postaja = null; crtajPostaju(); } });
-  function otvoriPostaju(c, sk) { S.postaja = [c, sk]; tr.value = B.lanci[c] + ' · ' + postajaIme(c, sk); crtajPostaju(); document.getElementById('sec-postaja').scrollIntoView({behavior: 'smooth', block: 'start'}); }
+  function otvoriPostaju(c, sk) { S.postaja = [c, sk]; tr.value = B.lanci[c] + ' · ' + postajaIme(c, sk); crtajPostaju(); const sp = document.getElementById('sec-postaja'); if (sp.scrollIntoView) sp.scrollIntoView({behavior: 'smooth', block: 'start'}); }
 
   let limit = 40;
   function crtajPromjene() {
@@ -187,8 +190,8 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
         const nP = Object.values(B.cijene[e.c] || {}).filter((w) => w[e.vi]).length;
         blk.append(el('div', {class: 'ev'},
           el('span', {class: 'who'}, el('span', {class: 'dot', style: 'background:' + BOJA(e.c)}), B.lanci[e.c]),
-          el('span', {class: 'what'}, ime(e.vi), el('small', null, vrsta(e.vi) + ' · ' + e.st.length + ' od ' + nP + ' postaja' + (e.gap ? ' · promjena negdje od ' + dat(e.prije + 1) + ' (tih dana nema cjenika)' : ''))),
-          el('span', {class: 'price'}, eur(e.od) + ' € → ', el('b', {class: cls}, eur(e.na) + ' €'), el('span', {class: 'pill ' + cls}, (r > 0 ? '▲ +' : '▼ −') + eur(Math.abs(r)) + ' € (' + (r > 0 ? '+' : '−') + Math.round(Math.abs(r) / e.od * 1000) / 10 + ' %)')),
+          el('span', {class: 'what'}, ime(e.vi), el('small', null, vrsta(e.vi) + ' · ' + e.st.length + ' od ' + nP + ' postaja' + (e.gap ? ' · promijenjeno između ' + dat(e.prije + 1) + ' i ' + dat(e.d) + ' (između nema podataka)' : ''))),
+          el('span', {class: 'price'}, eur(e.od) + ' € → ', el('b', {class: cls}, eur(e.na) + ' €'), el('span', {class: 'pill ' + cls}, (r > 0 ? '▲ +' : '▼ −') + eur(Math.abs(r)) + ' € (' + (r > 0 ? '+' : '−') + String(Math.round(Math.abs(r) / e.od * 1000) / 10).replace('.', ',') + ' %)')),
           el('details', null, el('summary', null, 'Postaje (' + e.st.length + ')'), st)));
       }
       out.push(blk);
@@ -219,7 +222,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
       if (!rows.length) continue;
       tb.append(el('tr', {class: 'grp'}, el('td', {colspan: lan.length + 1}, g)));
       for (const [i, r] of rows) tb.append(el('tr', null, el('td', null, ime(i), el('span', {class: 'since'}, vrsta(i))),
-        ...r.map((x) => el('td', {class: 'n'}, x ? el('span', null, el('b', null, eur(x.p) + ' €'), el('span', {class: 'since'}, (x.od > 0 ? 'od ' + dat(x.od) : 'od početka praćenja') + (x.min !== x.max ? ' · ' + eur(x.min) + '–' + eur(x.max) : ''))) : '—'))));
+        ...r.map((x, j) => el('td', {class: 'n'}, x ? el('span', null, el('b', null, eur(x.p) + ' €'), el('span', {class: 'since'}, (x.od > (prviDan[lan[j]] || 0) ? 'od ' + dat(x.od) : 'bez promjene od ' + dat(prviDan[lan[j]] || 0)) + (x.min !== x.max ? ' · ' + eur(x.min) + '–' + eur(x.max) : ''))) : '—'))));
     }
     t.replaceChildren(head, tb);
   }

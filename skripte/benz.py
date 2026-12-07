@@ -30,15 +30,19 @@ def ina(d):
             return []
         pages = j.get('pages', 1)
         for f in j.get('files', []):
-            if '_ROBA_' in f['name']:
-                out.append((f['name'], f['url']))
+            n = f['name']
+            if '_USLUGE_' not in n and re.search(r'_S\d+_', n):  # noviji nazivi imaju _ROBA_, stariji ne
+                out.append((n, f['url']))
         page += 1
     return out
 
 
 def ina_postaja(n):
-    m = re.match(r'^\d{11}_(.*)_(S\d+)_ROBA_', n)
-    return (m.group(2), m.group(1).replace('_', ' ')) if m else None
+    m = re.match(r'^(?:\d{11}_)?(.*?)_(S\d+)_', n)
+    if not m:
+        return None
+    lab = re.sub(r'^(Benzinska_postaja_i_prodavaonica|Benzinska_postaja|MPM|FC)_', '', m.group(1)).replace('_', ' ')
+    return m.group(2), lab
 
 
 def lukoil(d):

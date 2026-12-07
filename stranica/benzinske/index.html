@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voda na benzinskim postajama: povijest cijena</title>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<style>
+:root{--bg:#fff;--fg:#1f1e1d;--muted:#6b6a68;--line:#e5e3df;--panel:#faf9f7;--up:#c4462f;--down:#2f8f4e;--sel:#f0eee9;
+--ina:#1f5fbf;--petrol:#e8590c;--tifon:#2b8a3e;--lukoil:#c92a2a;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#1f1e1d;--fg:#f0eee9;--muted:#a9a6a0;--line:#3a3936;--panel:#262624;--sel:#2f2e2b;--ina:#5b93e6;--petrol:#ff8a3d;--tifon:#51c06b;--lukoil:#f0605d}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-size:15px;line-height:1.45}
+.wrap{max-width:1180px;margin:0 auto;padding:24px clamp(12px,3vw,32px) 48px}
+a{color:inherit}
+h1{font-size:28px;margin:0 0 4px;letter-spacing:-.01em}
+.lead{color:var(--muted);margin:0 0 18px;max-width:820px}
+.nav{font-size:13px;margin-bottom:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-top:16px}
+h2{font-size:18px;margin:0 0 4px}
+.note{color:var(--muted);font-size:13px;margin:0 0 12px}
+.filters{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--line)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:999px;padding:4px 11px 4px 8px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.chip[aria-pressed="false"]{opacity:.45}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+select,input[type=search]{font:inherit;font-size:14px;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);max-width:100%}
+label.f{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+.day{margin-top:18px}
+.day h3{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:0 0 8px;font-weight:600}
+.ev{display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+.ev .who{display:flex;align-items:center;gap:8px;font-weight:600;white-space:nowrap}
+.ev .what{min-width:0}
+.ev .what small{display:block;color:var(--muted);font-size:12px}
+.ev .price{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ev .price b{font-size:16px}
+.up{color:var(--up)} .down{color:var(--down)}
+.pill{display:inline-block;font-size:12px;font-weight:600;border-radius:6px;padding:1px 6px;margin-left:6px}
+.pill.up{background:color-mix(in srgb,var(--up) 13%,transparent)} .pill.down{background:color-mix(in srgb,var(--down) 13%,transparent)}
+.ev details{grid-column:1/-1;font-size:13px}
+.ev summary{cursor:pointer;color:var(--muted)}
+.st{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:6px}
+.st button{font:inherit;font-size:12px;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:6px;padding:2px 7px;cursor:pointer}
+.st button:hover{background:var(--sel)}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:12px;color:var(--muted);font-weight:600;position:sticky;top:0;background:var(--panel)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.tw{overflow:auto;max-height:620px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.tw th{background:var(--bg)}
+.since{display:block;font-size:11.5px;color:var(--muted)}
+.grp td{background:var(--panel);font-weight:600;font-size:12.5px}
+.empty{color:var(--muted);padding:14px 4px}
+.more{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:8px;padding:6px 12px;cursor:pointer;margin-top:6px}
+#graf svg{display:block;width:100%;height:auto;overflow:visible}
+#graf text{fill:var(--muted);font-size:11px}
+.leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;margin-top:6px}
+.tl{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.tl .seg{border:1px solid var(--line);border-radius:6px;padding:1px 6px;background:var(--panel);font-variant-numeric:tabular-nums}
+.tl .seg small{color:var(--muted)}
+.tl .ar{color:var(--muted)}
+.cov{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:12px;align-items:center}
+.cov .bar{display:flex;gap:2px}
+.cov .bar i{width:10px;height:10px;border-radius:2px;background:var(--line)}
+.cov .bar i.on{background:var(--c)}
+.foot{margin-top:28px;color:var(--muted);font-size:12px}
+@media (max-width:640px){.ev{grid-template-columns:1fr}.ev .price{text-align:left}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="nav"><a href="../">← Voda u trgovinama</a></div>
+  <h1>Voda na benzinskim postajama: kad su se mijenjale cijene</h1>
+  <p class="lead">Svako jutro se preuzmu javni cjenici benzinskih postaja i zapiše cijena svake vode. Kad se cijena promijeni, ovdje se vidi datum, stara i nova cijena i na kojim postajama. <span id="raspon"></span></p>
+
+  <div class="filters">
+    <div class="chips" id="lanci" role="group" aria-label="Lanci"></div>
+    <label class="f">Voda <select id="voda"></select></label>
+    <label class="f">Postaja <input type="search" id="trazi" placeholder="mjesto ili adresa" list="postaje-lista" autocomplete="off"></label>
+    <datalist id="postaje-lista"></datalist>
+  </div>
+
+  <section class="card" id="sec-postaja" hidden>
+    <h2 id="postaja-naslov"></h2>
+    <p class="note">Povijest cijena za svaku vodu na ovoj postaji. Datumi u zagradi su prvi i zadnji dan kad je cijena viđena.</p>
+    <div id="postaja"></div>
+  </section>
+
+  <section class="card">
+    <h2>Promjene cijena</h2>
+    <p class="note">Najnovije gore. Promjena je datirana prvim danom kad se nova cijena pojavila u cjeniku; ako postaja neki dan nije objavila cjenik, piše i od kada se ne zna točno.</p>
+    <div id="promjene"></div>
+  </section>
+
+  <section class="card">
+    <h2>Trenutne cijene i od kada vrijede</h2>
+    <p class="note">Najčešća cijena u lancu na zadnji dan s cjenikom i datum od kada je takva. Raspon je od najniže do najviše cijene među postajama.</p>
+    <div class="tw"><table id="trenutno"></table></div>
+  </section>
+
+  <section class="card">
+    <h2>Cijena kroz vrijeme</h2>
+    <p class="note" id="graf-opis">Odaberi vodu gore.</p>
+    <div id="graf"></div>
+    <div class="leg" id="graf-leg"></div>
+  </section>
+
+  <section class="card">
+    <h2>Za koje dane postoje podaci</h2>
+    <p class="note">Kvadratić je dan; obojen ako je lanac taj dan objavio cjenike. Petrol drži na webu samo današnji cjenik, pa njegova povijest kreće od početka praćenja.</p>
+    <div class="cov" id="pokrivenost"></div>
+  </section>
+
+  <p class="foot">Izvori: javni cjenici INA, Petrol, Tifon i Lukoil. INA u cjenicima ne iskazuje povratnu naknadu, pa je njezinim cijenama dodano 0,10 € po boci. Zadnje osvježavanje: <span id="osvjezeno">—</span>. Kod i podaci: <a href="https://github.com/trglanci/voda-trgovine">github.com/trglanci/voda-trgovine</a>.</p>
+</div>
+<script>
+(async () => {
+  const v = Date.now();
+  const B = await fetch('../podaci/benzinske.json?v=' + v).then((r) => r.json());
+  const meta = await fetch('../podaci/meta.json?v=' + v).then((r) => r.ok ? r.json() : {}).catch(() => ({}));
+  if (meta.osvjezeno) document.getElementById('osvjezeno').textContent = meta.osvjezeno;
+  const D = B.dani, ND = D.length, V = B.vode, RED = Object.keys(B.lanci).filter((c) => B.cijene[c] || B.postaje[c]);
+  const BOJA = (c) => 'var(--' + c + ')';
+  const eur = (x) => x.toFixed(2).replace('.', ',');
+  const DN = ['ned', 'pon', 'uto', 'sri', 'čet', 'pet', 'sub'];
+  const dat = (i, god) => { const x = D[i]; return (+x.slice(8)) + '. ' + (+x.slice(5, 7)) + '.' + (god ? ' ' + x.slice(0, 4) + '.' : ''); };
+  const datDug = (i) => DN[new Date(D[i] + 'T12:00:00').getDay()] + ', ' + dat(i, true);
+  const vol = (l) => (+l < 1 ? String(+l).replace('.', ',') : String(+l).replace('.', ',')) + ' L';
+  const ime = (vi) => { const w = V[vi]; return w[0] + ' ' + vol(w[2]) + (+w[3] > 1 ? ' × ' + w[3] : ''); };
+  const vrsta = (vi) => V[vi][1] === '1' ? 'gazirana' : 'negazirana';
+  const el = (t, a, ...k) => { const e = document.createElement(t); if (a) for (const [x, y] of Object.entries(a)) { if (y == null) continue; if (x === 'class') e.className = y; else e.setAttribute(x, y); } for (const c of k) if (c != null) e.append(c); return e; };
+  const S = {lanci: new Set(RED), voda: '', postaja: null};
+  if (ND) document.getElementById('raspon').textContent = 'Podaci od ' + dat(0, true) + ' do ' + dat(ND - 1, true);
+
+  // --- promjene ---
+  const ev = new Map();
+  for (const c of RED) for (const [sk, w] of Object.entries(B.cijene[c] || {})) for (const [vi, s] of Object.entries(w)) {
+    for (let i = 1; i < s.length; i++) {
+      const k = [s[i][0], c, vi, s[i - 1][1], s[i][1]].join('|');
+      let e = ev.get(k);
+      if (!e) ev.set(k, e = {d: s[i][0], c, vi: +vi, od: s[i - 1][1], na: s[i][1], st: [], gap: 0});
+      e.st.push(sk);
+      if (s[i - 1][2] < s[i][0] - 1) e.gap = Math.max(e.gap, s[i][0] - 1 - s[i - 1][2]);
+      e.prije = Math.max(e.prije || 0, s[i - 1][2]);
+    }
+  }
+  const EV = [...ev.values()];
+  const postajaIme = (c, sk) => { const p = B.postaje[c] && B.postaje[c][sk]; return p ? p[0] : sk; };
+
+  // --- kontrole ---
+  const lc = document.getElementById('lanci');
+  for (const c of RED) {
+    const b = el('button', {type: 'button', class: 'chip', 'aria-pressed': 'true'}, el('span', {class: 'dot', style: 'background:' + BOJA(c)}), B.lanci[c]);
+    b.onclick = () => { S.lanci.has(c) ? S.lanci.delete(c) : S.lanci.add(c); b.setAttribute('aria-pressed', S.lanci.has(c)); crtaj(); };
+    lc.append(b);
+  }
+  const sel = document.getElementById('voda');
+  const brojP = V.map(() => 0);
+  for (const c of RED) for (const w of Object.values(B.cijene[c] || {})) for (const vi of Object.keys(w)) brojP[vi]++;
+  sel.append(new Option('Sve vode', ''));
+  const grupe = d3.group(V.map((w, i) => i).filter((i) => brojP[i] > 0), (i) => vol(V[i][2]) + (+V[i][3] > 1 ? ' × ' + V[i][3] : ''));
+  for (const [g, lst] of grupe) {
+    const og = el('optgroup', {label: g});
+    for (const i of lst.sort((a, b) => V[a][0].localeCompare(V[b][0], 'hr'))) og.append(new Option(ime(i) + ' · ' + vrsta(i), String(i)));
+    sel.append(og);
+  }
+  sel.onchange = () => { S.voda = sel.value; crtaj(); };
+  const dl = document.getElementById('postaje-lista'), idx = new Map();
+  for (const c of RED) for (const [sk, p] of Object.entries(B.postaje[c] || {})) { const t = B.lanci[c] + ' · ' + p[0]; idx.set(t, [c, sk]); dl.append(el('option', {value: t})); }
+  const tr = document.getElementById('trazi');
+  tr.addEventListener('change', () => { const x = idx.get(tr.value); if (x) otvoriPostaju(...x); });
+  tr.addEventListener('input', () => { const x = idx.get(tr.value); if (x) otvoriPostaju(...x); else if (!tr.value) { S.postaja = null; crtajPostaju(); } });
+  function otvoriPostaju(c, sk) { S.postaja = [c, sk]; tr.value = B.lanci[c] + ' · ' + postajaIme(c, sk); crtajPostaju(); document.getElementById('sec-postaja').scrollIntoView({behavior: 'smooth', block: 'start'}); }
+
+  let limit = 40;
+  function crtajPromjene() {
+    const box = document.getElementById('promjene');
+    const lst = EV.filter((e) => S.lanci.has(e.c) && (!S.voda || e.vi === +S.voda)).sort((a, b) => b.d - a.d || b.st.length - a.st.length);
+    if (!lst.length) { box.replaceChildren(el('p', {class: 'empty'}, ND < 2 ? 'Još nema promjena: potrebna su barem dva dana podataka.' : 'U ovom razdoblju nije bilo promjena cijena za odabir.')); return; }
+    const out = [], vid = lst.slice(0, limit);
+    for (const [d, es] of d3.group(vid, (e) => e.d)) {
+      const blk = el('div', {class: 'day'}, el('h3', null, datDug(d)));
+      for (const e of es) {
+        const r = e.na - e.od, cls = r > 0 ? 'up' : 'down';
+        const st = el('div', {class: 'st'});
+        for (const sk of e.st.sort((a, b) => postajaIme(e.c, a).localeCompare(postajaIme(e.c, b), 'hr'))) { const b = el('button', {type: 'button'}, postajaIme(e.c, sk)); b.onclick = () => otvoriPostaju(e.c, sk); st.append(b); }
+        const nP = Object.values(B.cijene[e.c] || {}).filter((w) => w[e.vi]).length;
+        blk.append(el('div', {class: 'ev'},
+          el('span', {class: 'who'}, el('span', {class: 'dot', style: 'background:' + BOJA(e.c)}), B.lanci[e.c]),
+          el('span', {class: 'what'}, ime(e.vi), el('small', null, vrsta(e.vi) + ' · ' + e.st.length + ' od ' + nP + ' postaja' + (e.gap ? ' · promjena negdje od ' + dat(e.prije + 1) + ' (tih dana nema cjenika)' : ''))),
+          el('span', {class: 'price'}, eur(e.od) + ' € → ', el('b', {class: cls}, eur(e.na) + ' €'), el('span', {class: 'pill ' + cls}, (r > 0 ? '▲ +' : '▼ −') + eur(Math.abs(r)) + ' € (' + (r > 0 ? '+' : '−') + Math.round(Math.abs(r) / e.od * 1000) / 10 + ' %)')),
+          el('details', null, el('summary', null, 'Postaje (' + e.st.length + ')'), st)));
+      }
+      out.push(blk);
+    }
+    if (lst.length > limit) { const m = el('button', {type: 'button', class: 'more'}, 'Prikaži još (' + (lst.length - limit) + ')'); m.onclick = () => { limit += 60; crtajPromjene(); }; out.push(m); }
+    box.replaceChildren(...out);
+  }
+
+  function trenutno(c, vi) {
+    // najčešća cijena na zadnji dan s podacima tog lanca, od kada vrijedi
+    const cs = Object.values(B.cijene[c] || {}).map((w) => w[vi]).filter(Boolean);
+    if (!cs.length) return null;
+    const last = d3.max(cs, (s) => s[s.length - 1][2]);
+    const tren = cs.map((s) => s[s.length - 1]).filter((x) => x[2] === last);
+    if (!tren.length) return null;
+    const cnt = d3.rollup(tren, (a) => a.length, (x) => x[1]);
+    const p = [...cnt].sort((a, b) => b[1] - a[1])[0][0];
+    const od = d3.median(tren.filter((x) => x[1] === p), (x) => x[0]);
+    return {p, od: Math.round(od), min: d3.min(tren, (x) => x[1]), max: d3.max(tren, (x) => x[1]), n: tren.length, last};
+  }
+  function crtajTrenutno() {
+    const t = document.getElementById('trenutno');
+    const lan = RED.filter((c) => S.lanci.has(c));
+    const head = el('thead', null, el('tr', null, el('th', null, 'Voda'), ...lan.map((c) => el('th', {class: 'n'}, el('span', {class: 'dot', style: 'background:' + BOJA(c) + ';margin-right:5px'}), B.lanci[c]))));
+    const tb = el('tbody');
+    for (const [g, lst] of grupe) {
+      const rows = lst.filter((i) => !S.voda || i === +S.voda).map((i) => [i, lan.map((c) => trenutno(c, i))]).filter(([, r]) => r.some(Boolean));
+      if (!rows.length) continue;
+      tb.append(el('tr', {class: 'grp'}, el('td', {colspan: lan.length + 1}, g)));
+      for (const [i, r] of rows) tb.append(el('tr', null, el('td', null, ime(i), el('span', {class: 'since'}, vrsta(i))),
+        ...r.map((x) => el('td', {class: 'n'}, x ? el('span', null, el('b', null, eur(x.p) + ' €'), el('span', {class: 'since'}, (x.od > 0 ? 'od ' + dat(x.od) : 'od početka praćenja') + (x.min !== x.max ? ' · ' + eur(x.min) + '–' + eur(x.max) : ''))) : '—'))));
+    }
+    t.replaceChildren(head, tb);
+  }
+
+  function crtajGraf() {
+    const box = document.getElementById('graf'), leg = document.getElementById('graf-leg'), op = document.getElementById('graf-opis');
+    box.replaceChildren(); leg.replaceChildren();
+    if (!S.voda) { op.textContent = 'Odaberi vodu gore da vidiš kako se njezina cijena mijenjala po lancima.'; return; }
+    const vi = +S.voda;
+    op.textContent = ime(vi) + ' (' + vrsta(vi) + '): najčešća cijena u lancu po danu; zasjenjeno je od najniže do najviše.';
+    const ser = [];
+    for (const c of RED) {
+      if (!S.lanci.has(c)) continue;
+      const cs = Object.values(B.cijene[c] || {}).map((w) => w[vi]).filter(Boolean);
+      if (!cs.length) continue;
+      const pts = [];
+      for (let d = 0; d < ND; d++) {
+        const ps = [];
+        for (const s of cs) for (const x of s) if (x[0] <= d && d <= x[2]) { ps.push(x[1]); break; }
+        if (ps.length) { const cnt = d3.rollup(ps, (a) => a.length, (p) => p); pts.push({d: new Date(D[d] + 'T12:00:00'), i: d, p: [...cnt].sort((a, b) => b[1] - a[1])[0][0], min: d3.min(ps), max: d3.max(ps), n: ps.length}); }
+      }
+      if (pts.length) ser.push({c, pts});
+    }
+    if (!ser.length) { box.append(el('p', {class: 'empty'}, 'Ova voda nije u cjenicima odabranih lanaca.')); return; }
+    const W = Math.max(320, box.clientWidth || 900), H = 260, m = {t: 10, r: 14, b: 26, l: 48};
+    const all = ser.flatMap((s) => s.pts);
+    const x = d3.scaleTime().domain(d3.extent(all, (p) => p.d)).range([m.l, W - m.r]);
+    if (+x.domain()[0] === +x.domain()[1]) x.domain([d3.timeDay.offset(x.domain()[0], -1), d3.timeDay.offset(x.domain()[1], 1)]);
+    const y = d3.scaleLinear().domain([d3.min(all, (p) => p.min) * 0.95, d3.max(all, (p) => p.max) * 1.05]).nice().range([H - m.b, m.t]);
+    const svg = d3.select(box).append('svg').attr('viewBox', [0, 0, W, H]);
+    svg.append('g').attr('transform', 'translate(0,' + (H - m.b) + ')').call(d3.axisBottom(x).ticks(Math.min(8, W / 90)).tickFormat((d) => d.getDate() + '. ' + (d.getMonth() + 1) + '.')).call((g) => g.selectAll('line,.domain').attr('stroke', 'var(--line)'));
+    svg.append('g').attr('transform', 'translate(' + m.l + ',0)').call(d3.axisLeft(y).ticks(5).tickSize(-(W - m.l - m.r)).tickFormat((d) => eur(d) + ' €')).call((g) => g.select('.domain').remove()).call((g) => g.selectAll('line').attr('stroke', 'var(--line)'));
+    for (const s of ser) {
+      svg.append('path').datum(s.pts).attr('fill', BOJA(s.c)).attr('fill-opacity', 0.1).attr('d', d3.area().curve(d3.curveStepAfter).x((p) => x(p.d)).y0((p) => y(p.min)).y1((p) => y(p.max)));
+      svg.append('path').datum(s.pts).attr('fill', 'none').attr('stroke', BOJA(s.c)).attr('stroke-width', 2.2).attr('d', d3.line().curve(d3.curveStepAfter).x((p) => x(p.d)).y((p) => y(p.p)));
+      svg.append('g').selectAll('circle').data(s.pts).join('circle').attr('cx', (p) => x(p.d)).attr('cy', (p) => y(p.p)).attr('r', 2.6).attr('fill', BOJA(s.c)).append('title').text((p) => B.lanci[s.c] + ', ' + dat(p.i) + ': ' + eur(p.p) + ' € (' + eur(p.min) + '–' + eur(p.max) + ', ' + p.n + ' postaja)');
+      leg.append(el('span', null, el('span', {class: 'dot', style: 'background:' + BOJA(s.c) + ';margin-right:5px'}), B.lanci[s.c] + ' ' + eur(s.pts[s.pts.length - 1].p) + ' €'));
+    }
+  }
+
+  function crtajPostaju() {
+    const sec = document.getElementById('sec-postaja');
+    if (!S.postaja) { sec.hidden = true; return; }
+    const [c, sk] = S.postaja, w = (B.cijene[c] || {})[sk] || {};
+    sec.hidden = false;
+    document.getElementById('postaja-naslov').replaceChildren(el('span', {class: 'dot', style: 'background:' + BOJA(c) + ';margin-right:8px'}), B.lanci[c] + ' · ' + postajaIme(c, sk));
+    const tb = el('tbody');
+    const vis = Object.keys(w).map(Number).filter((i) => !S.voda || i === +S.voda).sort((a, b) => +V[a][2] - +V[b][2] || +V[a][3] - +V[b][3] || V[a][0].localeCompare(V[b][0], 'hr'));
+    for (const i of vis) {
+      const s = w[i], tl = el('div', {class: 'tl'});
+      s.forEach((x, j) => {
+        if (j) { const r = x[1] - s[j - 1][1]; tl.append(el('span', {class: 'ar ' + (r > 0 ? 'up' : 'down')}, r > 0 ? '▲' : '▼')); }
+        tl.append(el('span', {class: 'seg'}, el('b', null, eur(x[1]) + ' €'), ' ', el('small', null, '(' + dat(x[0]) + (x[2] !== x[0] ? '–' + dat(x[2]) : '') + ')')));
+      });
+      tb.append(el('tr', null, el('td', null, ime(i), el('span', {class: 'since'}, vrsta(i) + (s.length > 1 ? ' · ' + (s.length - 1) + (s.length - 1 === 1 ? ' promjena' : ' promjene') : ' · bez promjena'))), el('td', null, tl)));
+    }
+    const p = (B.postaje[c] || {})[sk];
+    const tw = el('div', {class: 'tw'}, el('table', null, el('thead', null, el('tr', null, el('th', null, 'Voda'), el('th', null, 'Cijene kroz vrijeme'))), tb));
+    document.getElementById('postaja').replaceChildren(vis.length ? tw : el('p', {class: 'empty'}, 'Nema voda za odabir na ovoj postaji.'),
+      el('p', {class: 'note', style: 'margin-top:8px'}, 'Cjenik objavljen ' + (p ? [...p[1]].filter((x) => x === '1').length : 0) + ' od ' + ND + ' dana.'));
+  }
+
+  function crtajPokrivenost() {
+    const box = document.getElementById('pokrivenost'), out = [];
+    for (const c of RED) {
+      const ps = Object.values(B.postaje[c] || {});
+      const bar = el('span', {class: 'bar', style: '--c:' + BOJA(c)});
+      for (let d = 0; d < ND; d++) { const n = ps.filter((p) => p[1][d] === '1').length; bar.append(el('i', {class: n ? 'on' : '', title: dat(d) + ': ' + n + ' postaja'})); }
+      out.push(el('span', null, el('span', {class: 'dot', style: 'background:' + BOJA(c) + ';margin-right:6px'}), B.lanci[c]), bar);
+    }
+    box.replaceChildren(...out);
+  }
+  function crtaj() { limit = 40; crtajPromjene(); crtajTrenutno(); crtajGraf(); crtajPostaju(); }
+  crtaj(); crtajPokrivenost();
+})().catch((e) => { console.error(e); document.getElementById('promjene').textContent = 'Podaci se nisu mogli učitati.'; });
+</script>
+</body>
+</html>

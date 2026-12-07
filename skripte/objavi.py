@@ -26,6 +26,9 @@ def main():
     os.makedirs(pd)
     shutil.copy(os.path.join(ROOT, 'izlaz', 'trgovine-vode.json'), pd)
     shutil.copy(os.path.join(ROOT, 'podaci', 'obris.json'), pd)
+    bz = os.path.join(ROOT, 'izlaz', 'benzinske.json')
+    if os.path.exists(bz):
+        shutil.copy(bz, pd)
     json.dump(povijest(), open(os.path.join(pd, 'povijest.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=1)))
     json.dump({'osvjezeno': now.strftime('%-d. %-m. %Y. u %H:%M')}, open(os.path.join(pd, 'meta.json'), 'w', encoding='utf-8'), ensure_ascii=False)

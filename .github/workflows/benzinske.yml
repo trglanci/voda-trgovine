@@ -1,7 +1,7 @@
 name: Benzinske postaje
 on:
   schedule:
-    - cron: '43 7 * * *'
+    - cron: '47 6 * * *'   # prije jutarnjeg preuzimanja trgovina, koje onda objavi stranicu
   workflow_dispatch:
     inputs:
       dani:

@@ -84,7 +84,7 @@ def columns(H):
     if bc < 0:
         bc = f(r'barkod|ean')
     return dict(name=f(r'naziv', r'posebn|oblik'), brand=f(r'marka|brand'), qty=f(r'neto'), bc=bc,
-                price=f(r'^(mpc|maloprod)', r'jedinic|jm|mjer|posebn|poseb|akc|najniz|sidren|bazn|30|0205|1009'),
+                price=f(r'^(mpc|maloprod|mp\.? ?cijen)', r'jedinic|jm|mjer|posebn|poseb|akc|najniz|sidren|bazn|30|0205|1009'),
                 spec=f(r'posebn|akc', r'naziv|jedinic|mjer|jm'), avail=f(r'dostup'), code=f(r'sifra'),
                 unit=f(r'jedinic|^jm$|^j\.? ?mj|mjer', r'cijen|mpc|maloprod|naziv'))
 

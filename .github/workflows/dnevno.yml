@@ -49,7 +49,7 @@ jobs:
           git commit -q -m "Cjenici $(TZ=Europe/Zagreb date +%F)" || echo "nema novih cjenika"
           git pull -q --rebase -X theirs origin main
       - name: Izgradi podatke i povijest
-        run: cd skripte && python izgradi.py
+        run: cd skripte && python izgradi.py && python benz_izgradi.py
       - name: Spremi
         run: |
           git add podaci

@@ -2,7 +2,8 @@
 
 Za svaku postaju i vodu čuva nizove [prvi dan, cijena, zadnji dan] (nova stavka samo kad se cijena promijeni)
 i dane kad je postaja imala cjenik, pa stranica iz toga vidi kad je cijena promijenjena.
-INA u cjenicima ne iskazuje povratnu naknadu, pa joj se dodaje 0,10 € po boci.
+INA do 1. 12. 2026. u cjenicima nije iskazivala povratnu naknadu, pa se do tada dodaje 0,10 € po boci;
+od 2. 12. INA ju sama uračunava (sve vode tada +0,10 €).
 """
 import glob
 import gzip
@@ -13,7 +14,7 @@ from obrada import water_key
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 IMENA = {'ina': 'INA', 'petrol': 'Petrol', 'tifon': 'Tifon', 'lukoil': 'Lukoil'}
-NAKNADA = {'ina': 0.10}
+NAKNADA = {'ina': (0.10, '2026-12-02')}  # iznos po boci, dan od kojega je lanac sam uračunava
 
 
 def main():
@@ -22,6 +23,7 @@ def main():
     vode, postaje, cijene, imali = {}, {}, {}, {}
     for di, f in enumerate(files):
         snap = json.load(gzip.open(f))
+        dan = dani[di]
         for ch, c in snap.items():
             keys = {}
             for bc, v in c['artikli'].items():
@@ -36,7 +38,8 @@ def main():
                     k = keys.get(r[0])
                     if not k or r[1] is None or r[1] <= 0:
                         continue
-                    p = float(r[1]) + NAKNADA.get(ch, 0) * int(k.split('|')[3])
+                    nk = NAKNADA.get(ch)
+                    p = float(r[1]) + (nk[0] * int(k.split('|')[3]) if nk and dan < nk[1] else 0)
                     p = round(p, 2)
                     if k not in best or p < best[k]:
                         best[k] = p
@@ -50,7 +53,7 @@ def main():
     # zbijeni oblik: voda -> indeks
     vk = sorted(vode, key=lambda k: (float(k.split('|')[2]), int(k.split('|')[3]), k))
     vi = {k: i for i, k in enumerate(vk)}
-    out = {'dani': dani, 'lanci': IMENA, 'naknada': NAKNADA,
+    out = {'dani': dani, 'lanci': IMENA, 'naknada': {c: {'iznos': v[0], 'uracunava_od': v[1]} for c, v in NAKNADA.items()},
            'vode': [k.split('|') for k in vk],
            'postaje': {ch: {sk: [lab, ''.join('1' if i in set(imali[ch][sk]) else '0' for i in range(len(dani)))]
                             for sk, lab in st.items()} for ch, st in postaje.items()},

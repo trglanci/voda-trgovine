@@ -2,7 +2,7 @@ name: Otkrivanje popisa cjenika
 on:
   workflow_dispatch:
   push:
-    paths: ['.github/workflows/otkrivanje.yml', 'skripte/**']
+    paths: ['.github/workflows/otkrivanje.yml', 'skripte/otkrij*.py']
 permissions:
   contents: write
 jobs:
@@ -16,7 +16,7 @@ jobs:
         run: |
           pip install -q requests
           mkdir -p out
-          cd skripte && python otkrij.py && mv out/* ../out/
+          cd skripte && python otkrij_benz.py && mv out/* ../out/
       - name: Spremi u granu otkrivanje
         run: |
           cd out
